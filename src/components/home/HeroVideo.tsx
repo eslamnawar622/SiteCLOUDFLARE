@@ -43,9 +43,9 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
       else video.pause();
     };
     const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
-      inViewRef.current = entry.isIntersecting;
+      inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.15;
       resume();
-    }, {threshold: 0}) : null;
+    }, {threshold: [0, 0.15]}) : null;
     observer?.observe(video);
     document.addEventListener("visibilitychange", resume);
     return () => {
