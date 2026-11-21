@@ -10,6 +10,7 @@ import {
 } from "@/lib/firestore/offers";
 import { getSettings, subscribeToSettings } from "@/lib/firestore/settings";
 import { Offer, BadgePosition, BadgeOrientation } from "@/types/offer";
+import { optimizedMediaUrl } from "@/lib/optimized-media";
 
 function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
@@ -77,6 +78,8 @@ function getBadgeShapeClasses(
 
 export default function OffersSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const inViewRef = useRef(false);
+  const [loadVideo, setLoadVideo] = useState(false);
   const [currentOffer, setCurrentOffer] = useState<Offer | null>(null);
   const [archivedOffers, setArchivedOffers] = useState<Offer[]>([]);
   const [muted, setMuted] = useState(true);
@@ -96,6 +99,43 @@ export default function OffersSection() {
   const [sectionTitleSize, setSectionTitleSize] = useState(32);
   // ⛔ منع عرض القيم الافتراضية قبل ما توصل الإعدادات الحقيقية من فايرستور
   const [headerReady, setHeaderReady] = useState(false);
+
+  // Warm up only near the offer, then play while visible. This keeps the
+  // below-the-fold video from competing with the opening video and poster.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !currentOffer?.videoUrl) return;
+    if (!("IntersectionObserver" in window)) {
+      inViewRef.current = true;
+      video.src = optimizedMediaUrl(currentOffer.videoUrl);
+      video.preload = "auto";
+      void video.play().catch(() => {});
+      return;
+    }
+    const preloadObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setLoadVideo(true);
+        preloadObserver.disconnect();
+      }
+    }, {rootMargin: "200px 0px"});
+    const playbackObserver = new IntersectionObserver(([entry]) => {
+      inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.15;
+      if (inViewRef.current && !document.hidden) void video.play().catch(() => {});
+      else video.pause();
+    }, {threshold: [0, 0.15]});
+    const handleVisibility = () => {
+      if (document.hidden) video.pause();
+      else if (inViewRef.current) void video.play().catch(() => {});
+    };
+    preloadObserver.observe(video);
+    playbackObserver.observe(video);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      preloadObserver.disconnect();
+      playbackObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [currentOffer?.videoUrl]);
 
   useEffect(() => {
     async function loadData() {
@@ -151,7 +191,7 @@ export default function OffersSection() {
     if (muted) {
       video.currentTime = 0;
       video.muted = false;
-      video.play();
+      void video.play().catch(() => {});
       setMuted(false);
     } else {
       video.muted = true;
@@ -211,9 +251,9 @@ export default function OffersSection() {
   const badgeScale = badgeSize / 100;
 
   // ✅ صورة الغلاف المناسبة حسب الجهاز — بتظهر فورًا قبل ما الفيديو يحمّل
-  const posterUrl = isDesktop
+  const posterUrl = optimizedMediaUrl(isDesktop
     ? currentOffer?.posterUrlDesktop
-    : currentOffer?.posterUrlMobile;
+    : currentOffer?.posterUrlMobile);
 
   return (
     <section id="offers" className="bg-surface py-16 px-6 md:px-12 relative">
@@ -270,10 +310,16 @@ export default function OffersSection() {
                   {/* ✅ poster = صورة الفريم المستخرج من الفيديو حسب الجهاز، بتظهر فورًا قبل ما الفيديو يحمّل — زي الهيرو بالظبط */}
                   <video
                     ref={videoRef}
+                    aria-label="فيديو العرض الحالي"
                     className="w-full h-full object-cover"
-                    src={currentOffer.videoUrl}
+                    src={loadVideo ? optimizedMediaUrl(currentOffer.videoUrl) : undefined}
                     poster={posterUrl || currentOffer.imageUrl}
-                    autoPlay
+                    preload={loadVideo ? "auto" : "none"}
+                    onLoadedData={() => {
+                      if (inViewRef.current && !document.hidden) {
+                        void videoRef.current?.play().catch(() => {});
+                      }
+                    }}
                     muted={muted}
                     loop
                     playsInline

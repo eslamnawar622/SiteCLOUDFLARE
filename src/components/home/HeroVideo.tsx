@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { subscribeToSettings, SettingsData } from "@/lib/firestore/settings";
+import { optimizedMediaUrl } from "@/lib/optimized-media";
 
 interface HeroVideoProps {
   initialData?: SettingsData | null;
@@ -11,6 +12,9 @@ interface HeroVideoProps {
 export default function HeroVideo({ initialData }: HeroVideoProps) {
   const [settings, setSettings] = useState<SettingsData | null>(initialData ?? null);
   const [muted, setMuted] = useState(true);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const inViewRef = useRef(true);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToSettings((data) => {
@@ -19,10 +23,37 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
     return () => unsubscribe();
   }, []);
 
-  const desktopUrl = settings?.heroDesktopVideoUrl || "";
-  const mobileUrl = settings?.heroMobileVideoUrl || "";
-  const desktopPoster = settings?.heroDesktopPosterUrl || "";
-  const mobilePoster = settings?.heroMobilePosterUrl || "";
+  const desktopUrl = optimizedMediaUrl(settings?.heroDesktopVideoUrl);
+  const mobileUrl = optimizedMediaUrl(settings?.heroMobileVideoUrl);
+  const desktopPoster = optimizedMediaUrl(settings?.heroDesktopPosterUrl);
+  const mobilePoster = optimizedMediaUrl(settings?.heroMobilePosterUrl);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const breakpoint = window.matchMedia("(min-width: 768px)");
+    const reload = () => {
+      setPlaying(false);
+      video.load();
+      if (inViewRef.current && !document.hidden) void video.play().catch(() => {});
+    };
+    breakpoint.addEventListener("change", reload);
+    const resume = () => {
+      if (!document.hidden && inViewRef.current) void video.play().catch(() => {});
+      else video.pause();
+    };
+    const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
+      inViewRef.current = entry.isIntersecting;
+      resume();
+    }, {threshold: 0}) : null;
+    observer?.observe(video);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      breakpoint.removeEventListener("change", reload);
+      document.removeEventListener("visibilitychange", resume);
+      observer?.disconnect();
+    };
+  }, [desktopUrl, mobileUrl]);
 
   const title = settings?.heroTitle || "";
   const subtitle = settings?.heroSubtitle || "";
@@ -46,34 +77,34 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
       className="relative w-full overflow-hidden bg-primary-darker"
       style={{ height: "100dvh" }}
     >
-      {/* فيديو لابتوب */}
-      {desktopUrl && (
-        <video
-          key={`desktop-${desktopUrl}`}
-          className="hidden md:block absolute inset-0 w-full h-full object-cover"
-          src={desktopUrl}
-          poster={desktopPoster || undefined}
-          autoPlay
-          muted={muted}
-          loop
-          playsInline
-          preload="metadata"
-        />
+      {/* A single player lets the browser fetch only the matching source.
+          Keep the responsive cover visible until the first playable frame. */}
+      {!playing && (desktopPoster || mobilePoster) && (
+        <picture>
+          <source media="(min-width: 768px)" srcSet={desktopPoster || mobilePoster} />
+          <img src={mobilePoster || desktopPoster} alt="" fetchPriority="high"
+            className="absolute inset-0 w-full h-full object-cover" />
+        </picture>
       )}
-
-      {/* فيديو موبايل */}
-      {mobileUrl && (
+      {(desktopUrl || mobileUrl) && (
         <video
-          key={`mobile-${mobileUrl}`}
-          className="md:hidden absolute inset-0 w-full h-full object-cover"
-          src={mobileUrl}
-          poster={mobilePoster || undefined}
+          ref={videoRef}
+          key={`${desktopUrl}|${mobileUrl}`}
+          aria-label="فيديو تعريفي بأكسيس ديزاين ستوديو"
+          className={`absolute inset-0 w-full h-full object-cover ${playing ? "opacity-100" : "opacity-0"}`}
           autoPlay
           muted={muted}
           loop
           playsInline
-          preload="metadata"
-        />
+          preload="auto"
+          onPlaying={() => setPlaying(true)}
+          onLoadedData={(event) => {
+            if (inViewRef.current && !document.hidden) void event.currentTarget.play().catch(() => {});
+          }}
+        >
+          <source media="(min-width: 768px)" src={desktopUrl || mobileUrl} type="video/mp4" />
+          <source src={mobileUrl || desktopUrl} type="video/mp4" />
+        </video>
       )}
 
       <div className="absolute inset-0 bg-gradient-to-t from-primary-darker/90 via-primary-darker/30 to-primary-darker/60 pointer-events-none" />
@@ -138,7 +169,14 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
       {/* زرار الصوت */}
       {(desktopUrl || mobileUrl) && (
         <button
-          onClick={() => setMuted((m) => !m)}
+          onClick={() => {
+            const video = videoRef.current;
+            if (video) {
+              video.muted = !muted;
+              void video.play().catch(() => {});
+            }
+            setMuted((m) => !m);
+          }}
           className="absolute bottom-24 left-8 z-20 flex items-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white px-4 py-3 rounded-full transition-all duration-300 hover:scale-105 border border-white/30 shadow-lg"
           aria-label={muted ? "تشغيل الصوت" : "كتم الصوت"}
         >
