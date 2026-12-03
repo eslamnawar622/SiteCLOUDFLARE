@@ -6,7 +6,8 @@
         "supportEmail": "nawareslam330@gmail.com",
         "authorizedRedirectUris": [
           "https://site-cloudflare.vercel.app",
-          "https://axis-design-studio.firebaseapp.com/__/auth/handler"
+          "https://axis-design-studio.firebaseapp.com/__/auth/handler",
+          "http://localhost"
         ]
       }
     }
