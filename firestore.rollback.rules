@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Public portfolio content only. Each listed collection is rendered by the
+// website: projects/products, published offers (current or archived), client
+// logos, public team profiles, service names, and process steps.
+// Settings contain public copy, media URLs/keys, and business contact details.
+// content/map contains public office locations. No customer requests are public.
+// The current admin UI has no authentication; client writes stay denied until
+// authenticated administration and validated write rules are implemented.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isPublicCollection(collection) {
+      return collection in [
+        'projects', 'products', 'offers', 'clients',
+        'team', 'serviceTypes', 'processSteps'
+      ];
+    }
+
+    function isPublicSettings(document) {
+      return document in [
+        'appSettings', 'clientsSection', 'consultationSection',
+        'heroText', 'heroVideo', 'process', 'productInquiry'
+      ];
+    }
+
+    match /{collection}/{document} {
+      allow get, list: if isPublicCollection(collection);
+    }
+
+    match /settings/{document} {
+      allow get: if isPublicSettings(document);
+    }
+
+    match /content/map {
+      allow get: if true;
+    }
+
+    // Unlisted documents, nested paths, customer data and every client write
+    // remain inaccessible. Administrative IAM access is unaffected.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

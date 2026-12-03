@@ -1,0 +1,250 @@
+rules_version = '2';
+
+// PROTOTYPE: owner publication access, pending emulator and independent review.
+// Existing public portfolio reads are intentionally preserved. No private lead,
+// identity, payment, employee, or nested documents become publicly readable.
+// projects: title/slug/location/type/year/descriptions/mainImage/gallery/keys,
+//   optional prepared galleryMedia/card sizes, featured/badge, immutable createdAt.
+// products: name/slug/category/price/descriptions/mainImage/gallery/keys,
+//   optional prepared galleryMedia/card/crop values, immutable createdAt.
+// offers: title/description/media, current|archived status, immutable startDate,
+//   optional display/layout fields; soft deletion stays archived and irreversible
+//   through these rules. Existing statistics cannot be changed by this new grant.
+// settings/appSettings: existing public branding/copy/contact/media settings only.
+// settings/currentOfferPublication: owner-readable {offerId:string|null,revision:int}
+//   serializes the app's atomic replacement/restore/archive/soft-removal flow.
+// New render metadata uses bounded *MediaJson strings; unchanged legacy nested
+// media may survive. Strict runtime decoding, not rules, checks JSON semantics.
+// New prepared assets must reference the existing public R2 media/v1 namespace.
+// Rules do NOT attest private-R2 job readiness, file bytes or image/video quality.
+// Exact verified-Google owner is trusted to publish their own public portfolio.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner() {
+      return request.auth != null && request.auth.uid is string && request.auth.uid.size() > 0
+        && request.auth.token.email == 'nawareslam330@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function uidUnchanged(d) { return !d.keys().hasAny(['uid','ownerId','ownerUid','roles','role','isAdmin']); }
+    function uidNotModified(d, old) { return !d.diff(old).affectedKeys().hasAny(['uid','ownerId','ownerUid','roles','role','isAdmin']); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function text(d, key, max) { let v = d.get(key, ''); return v is string && v.size() <= max; }
+    function optionalNumber(d, key, min, max) { let v = d.get(key,min); return v is number && v >= min && v <= max; }
+    function optionalBool(d, key) { let v = d.get(key,false); return v is bool; }
+    function optionalStamp(d, key) { let v = d.get(key,request.time); return v is timestamp; }
+    function recent(t) { return t is timestamp && t >= request.time - duration.value(5,'m') && t <= request.time + duration.value(1,'m'); }
+    function immutableCreated(d, old, key) { return key in old ? d[key] == old[key] : recent(d[key]); }
+    function changedOnly(d, old, keys) { return d.diff(old).affectedKeys().hasOnly(keys); }
+    function assetId(v) { return v is string && v.matches('^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$'); }
+    function preparedKey(k) { return k is string && k.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$'); }
+    function scopedKey(k, id) { return preparedKey(k) && k.matches('^media/v1/' + id + '/[^/]+$'); }
+    function readyUrl(u) { return u is string && u.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$'); }
+    function sameOrReadyUrl(u, previous) { return u is string && u.size() <= 2300 && (u == previous || u == '' || readyUrl(u)); }
+    function sameOrReadyKey(k, previous) { return k is string && k.size() <= 512 && (k == previous || k == '' || preparedKey(k)); }
+    // Opaque serialized render metadata is validated by the application's strict
+    // encode/decode boundary. Rules enforce bounded strings, not JSON semantics.
+    function optionalMedia(d, old, key) {
+      return !(key in d) || (key in old && d[key] == old[key]);
+    }
+    function optionalMediaJson(d, key) {
+      return !(key in d) || (d[key] is string && d[key].size() <= 12000);
+    }
+    function validGalleryUrls(v, old) {
+      // The separator cannot occur in a valid prepared URL/key. Matching the
+      // entire joined list validates every new element without per-item calls.
+      let joined = v.join('|');
+      return v is list && v.size() <= 64 && (v.size() == 0
+        || (v == joined.split('[|]') && joined.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)([|]https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4))*$')));
+    }
+    function validGalleryKeys(v, old) {
+      // The separator cannot occur in a valid prepared URL/key. Matching the
+      // entire joined list validates every new element without per-item calls.
+      let joined = v.join('|');
+      return v is list && v.size() <= 64 && (v.size() == 0
+        || (v == joined.split('[|]') && joined.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)([|]media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4))*$')));
+    }
+    function validGalleryMedia(v) {
+      let n = v.size();
+      return v is list && n <= 20
+        && (n <= 0 || (v[0] is string && v[0].size() <= 12000))
+        && (n <= 1 || (v[1] is string && v[1].size() <= 12000))
+        && (n <= 2 || (v[2] is string && v[2].size() <= 12000))
+        && (n <= 3 || (v[3] is string && v[3].size() <= 12000))
+        && (n <= 4 || (v[4] is string && v[4].size() <= 12000))
+        && (n <= 5 || (v[5] is string && v[5].size() <= 12000))
+        && (n <= 6 || (v[6] is string && v[6].size() <= 12000))
+        && (n <= 7 || (v[7] is string && v[7].size() <= 12000))
+        && (n <= 8 || (v[8] is string && v[8].size() <= 12000))
+        && (n <= 9 || (v[9] is string && v[9].size() <= 12000))
+        && (n <= 10 || (v[10] is string && v[10].size() <= 12000))
+        && (n <= 11 || (v[11] is string && v[11].size() <= 12000))
+        && (n <= 12 || (v[12] is string && v[12].size() <= 12000))
+        && (n <= 13 || (v[13] is string && v[13].size() <= 12000))
+        && (n <= 14 || (v[14] is string && v[14].size() <= 12000))
+        && (n <= 15 || (v[15] is string && v[15].size() <= 12000))
+        && (n <= 16 || (v[16] is string && v[16].size() <= 12000))
+        && (n <= 17 || (v[17] is string && v[17].size() <= 12000))
+        && (n <= 18 || (v[18] is string && v[18].size() <= 12000))
+        && (n <= 19 || (v[19] is string && v[19].size() <= 12000))
+      ;
+    }
+    function galleries(d, old) {
+      let gallery = d.gallery;
+      let keys = d.get('galleryKeys',[]);
+      let oldGallery = old.get('gallery',[]);
+      let oldKeys = old.get('galleryKeys',[]);
+      return gallery is list && gallery.size() > 0 && gallery.size() <= 64
+        && keys is list && keys.size() <= 64
+        && d.mainImage in gallery && str(d.mainImage,2300)
+        && (gallery == oldGallery || validGalleryUrls(gallery.removeAll(oldGallery),old))
+        && (keys == oldKeys || validGalleryKeys(keys.removeAll(oldKeys),old))
+        && (!('galleryMedia' in d) || ('galleryMedia' in old && d.galleryMedia == old.galleryMedia))
+        && (!('galleryMediaJson' in d) || validGalleryMedia(d.galleryMediaJson));
+    }
+    function layout(d) { return optionalNumber(d,'cardWidth',1,4000) && optionalNumber(d,'cardHeight',1,4000); }
+    function isValidProject(d, old) {
+      return d.keys().hasAll(['slug','title','location','type','year','description','shortDescription','mainImage','gallery','featured','createdAt'])
+        && changedOnly(d,old,['slug','title','location','type','year','description','shortDescription','mainImage','gallery','galleryKeys','galleryMediaJson','featured','badgeText','cardWidth','cardHeight','createdAt'])
+        && uidUnchanged(d)
+        && d.slug.matches('^[\\s\\S]{0,160}$') && d.slug.size() > 0 && d.slug.matches('^[a-z0-9-]+$')
+        && d.title.matches('^[\\s\\S]{0,240}$') && d.title.size() > 0 && d.location.matches('^[\\s\\S]{0,300}$') && d.type.matches('^[\\s\\S]{0,160}$')
+        && d.year is int && d.year >= 1900 && d.year <= 2200
+        && (d.description is string && d.description.size() <= 20000) && (d.shortDescription is string && d.shortDescription.size() <= 2000) && d.get('badgeText','').matches('^[\\s\\S]{0,240}$')
+        && d.featured is bool && immutableCreated(d,old,'createdAt') && galleries(d,old) && layout(d);
+    }
+    function isValidProduct(d, old) {
+      return d.keys().hasAll(['slug','name','category','price','description','shortDescription','mainImage','gallery','featured','createdAt'])
+        && changedOnly(d,old,['slug','name','category','price','description','shortDescription','mainImage','gallery','galleryKeys','galleryMediaJson','featured','cardWidth','cardHeight','imageFit','imagePositionX','imagePositionY','imageZoom','createdAt'])
+        && uidUnchanged(d)
+        && d.slug.matches('^[\\s\\S]{0,160}$') && d.slug.size() > 0 && d.slug.matches('^[a-z0-9-]+$')
+        && d.name.matches('^[\\s\\S]{0,240}$') && d.name.size() > 0 && d.category.matches('^[\\s\\S]{0,160}$')
+        && d.price is number && d.price >= 0 && d.price <= 1000000000
+        && (d.description is string && d.description.size() <= 20000) && (d.shortDescription is string && d.shortDescription.size() <= 2000)
+        && d.featured is bool && immutableCreated(d,old,'createdAt') && galleries(d,old) && layout(d)
+        && (!('imageFit' in d) || d.imageFit in ['cover','contain'])
+        && optionalNumber(d,'imagePositionX',0,100) && optionalNumber(d,'imagePositionY',0,100) && optionalNumber(d,'imageZoom',1,3);
+    }
+    function pointerPath() { return /databases/$(database)/documents/settings/currentOfferPublication; }
+    function offerPath(id) { return /databases/$(database)/documents/offers/$(id); }
+    function offerSlot(id, d, old) {
+      return d.status == 'current'
+        ? (d.get('isDeleted',false) == false && ((!exists(pointerPath()) && old.get('status','') == 'current') || getAfter(pointerPath()).data.offerId == id))
+        : (old.get('status','') != 'current' || getAfter(pointerPath()).data.offerId != id);
+    }
+    function isValidOffer(id, d, old) {
+      return d.keys().hasAll(['title','description','status','startDate'])
+        && changedOnly(d,old,['title','description','status','startDate','endDate','imageUrl','imageKey','imageMediaJson','videoUrl','videoKey','videoMediaJson','posterUrlDesktop','posterKeyDesktop','posterUrlMobile','posterKeyMobile','badgeText','badgePositionMobile','badgePositionDesktop','badgeOrientationMobile','badgeOrientationDesktop','badgeSizeMobile','badgeSizeDesktop','displayDate','showDate','currentMobileHeight','currentDesktopHeight','currentDesktopWidth','cardHeight','cardCols','isDeleted','deletedAt'])
+        && uidUnchanged(d)
+        && d.title.matches('^[\\s\\S]{0,240}$') && d.title.size() > 0 && (d.description is string && d.description.size() <= 20000)
+        && d.status in ['current','archived'] && immutableCreated(d,old,'startDate') && optionalStamp(d,'endDate') && optionalStamp(d,'deletedAt')
+        && optionalBool(d,'isDeleted') && (!old.get('isDeleted',false) || d.get('isDeleted',false))
+        && (!d.get('isDeleted',false) || (d.status == 'archived' && d.deletedAt is timestamp))
+        && optionalMedia(d,old,'imageMedia') && optionalMedia(d,old,'videoMedia')
+        && optionalMediaJson(d,'imageMediaJson') && optionalMediaJson(d,'videoMediaJson')
+        && sameOrReadyUrl(d.get('imageUrl',''),old.get('imageUrl','')) && sameOrReadyKey(d.get('imageKey',''),old.get('imageKey',''))
+        && sameOrReadyUrl(d.get('videoUrl',''),old.get('videoUrl','')) && sameOrReadyKey(d.get('videoKey',''),old.get('videoKey',''))
+        && sameOrReadyUrl(d.get('posterUrlDesktop',''),old.get('posterUrlDesktop','')) && sameOrReadyKey(d.get('posterKeyDesktop',''),old.get('posterKeyDesktop',''))
+        && sameOrReadyUrl(d.get('posterUrlMobile',''),old.get('posterUrlMobile','')) && sameOrReadyKey(d.get('posterKeyMobile',''),old.get('posterKeyMobile',''))
+        && d.get('badgeText','').matches('^[\\s\\S]{0,240}$') && d.get('displayDate','').matches('^[\\s\\S]{0,100}$') && optionalBool(d,'showDate') && layout(d)
+        && (!('badgePositionMobile' in d) || d.badgePositionMobile in ['top-left','top-center','top-right','middle-left','middle-center','middle-right','bottom-left','bottom-center','bottom-right'])
+        && (!('badgePositionDesktop' in d) || d.badgePositionDesktop in ['top-left','top-center','top-right','middle-left','middle-center','middle-right','bottom-left','bottom-center','bottom-right'])
+        && (!('badgeOrientationMobile' in d) || d.badgeOrientationMobile in ['horizontal','vertical'])
+        && (!('badgeOrientationDesktop' in d) || d.badgeOrientationDesktop in ['horizontal','vertical'])
+        && optionalNumber(d,'badgeSizeMobile',1,500) && optionalNumber(d,'badgeSizeDesktop',1,500)
+        && optionalNumber(d,'currentMobileHeight',1,4000) && optionalNumber(d,'currentDesktopHeight',1,4000) && optionalNumber(d,'currentDesktopWidth',1,4000)
+        && optionalNumber(d,'cardCols',1,6) && offerSlot(id,d,old);
+    }
+    function isValidPointer(d, old) {
+      return d.keys().hasAll(['offerId','revision']) && d.keys().hasOnly(['offerId','revision'])
+        && d.revision is int && d.revision == old.get('revision',0) + 1
+        && (d.offerId == null || (d.offerId.matches('^[\\s\\S]{0,128}$') && d.offerId.size() > 0 && d.offerId.matches('^[^/]+$')
+          && getAfter(offerPath(d.offerId)).data.status == 'current' && !getAfter(offerPath(d.offerId)).data.get('isDeleted',false)))
+        && (old.get('offerId',null) == null || d.offerId == old.offerId || getAfter(offerPath(old.offerId)).data.status != 'current');
+    }
+    function isValidSettings(d, old) {
+      let n0 = d.get('magnifierSize',40);
+      let n1 = d.get('magnifierZoom',1);
+      let n2 = d.get('logoHeight',1);
+      let n3 = d.get('productsSectionLabelSize',8);
+      let n4 = d.get('productsSectionTitleSize',8);
+      let n5 = d.get('projectsSectionLabelSize',8);
+      let n6 = d.get('projectsSectionTitleSize',8);
+      let n7 = d.get('offersSectionLabelSize',8);
+      let n8 = d.get('offersSectionTitleSize',8);
+      return d.keys().hasAll(['whatsappNumber','updatedAt'])
+        && changedOnly(d,old,['whatsappNumber', 'whatsappMessage', 'magnifierSize', 'magnifierZoom', 'logoMediaJson', 'heroDesktopMediaJson', 'heroMobileMediaJson', 'logoUrl', 'logoKey', 'logoHeight', 'heroTitle', 'heroSubtitle', 'heroDescription', 'heroOfferBadgeText', 'heroButtonsJson', 'heroDesktopVideoUrl', 'heroDesktopVideoKey', 'heroDesktopPosterUrl', 'heroDesktopPosterKey', 'heroDesktopAccount', 'heroMobileVideoUrl', 'heroMobileVideoKey', 'heroMobilePosterUrl', 'heroMobilePosterKey', 'heroMobileAccount', 'showProductsSection', 'productsSectionLabel', 'productsSectionTitle', 'productsSectionLabelSize', 'productsSectionTitleSize', 'projectsSectionLabel', 'projectsSectionTitle', 'projectsSectionLabelSize', 'projectsSectionTitleSize', 'offersSectionLabel', 'offersSectionTitle', 'offersSectionLabelSize', 'offersSectionTitleSize', 'updatedAt'])
+        && uidUnchanged(d)
+        && d.whatsappNumber.matches('^[\\s\\S]{0,40}$') && d.whatsappNumber.size() >= 8 && d.whatsappNumber.matches('^[+0-9 -]+$')
+        && d.updatedAt is int && d.updatedAt >= 0 && d.updatedAt <= 4102444800000
+        && (!('showProductsSection' in d) || d.showProductsSection is bool) && (!('magnifierSize' in d) || (n0 is number && n0 >= 40 && n0 <= 1000)) && (!('magnifierZoom' in d) || (n1 is number && n1 >= 1 && n1 <= 10)) && (!('logoHeight' in d) || (n2 is number && n2 >= 1 && n2 <= 1000))
+        && (!('logoMedia' in d) || ('logoMedia' in old && d.logoMedia == old.logoMedia)) && (!('heroDesktopMedia' in d) || ('heroDesktopMedia' in old && d.heroDesktopMedia == old.heroDesktopMedia)) && (!('heroMobileMedia' in d) || ('heroMobileMedia' in old && d.heroMobileMedia == old.heroMobileMedia))
+        && (!('logoMediaJson' in d) || (d.logoMediaJson is string && d.logoMediaJson.size() <= 12000)) && (!('heroDesktopMediaJson' in d) || (d.heroDesktopMediaJson is string && d.heroDesktopMediaJson.size() <= 12000)) && (!('heroMobileMediaJson' in d) || (d.heroMobileMediaJson is string && d.heroMobileMediaJson.size() <= 12000))
+        && (!('heroButtons' in d) || ('heroButtons' in old && d.heroButtons == old.heroButtons))
+        && (!('heroButtonsJson' in d) || (d.heroButtonsJson is string && d.heroButtonsJson.size() <= 30000))
+        && (!('whatsappMessage' in d) || (d.whatsappMessage is string && d.whatsappMessage.size() <= 4000))
+        && (!('heroTitle' in d) || d.heroTitle.matches('^[\\s\\S]{0,300}$'))
+        && (!('heroSubtitle' in d) || d.heroSubtitle.matches('^[\\s\\S]{0,1000}$'))
+        && (!('heroDescription' in d) || (d.heroDescription is string && d.heroDescription.size() <= 8000))
+        && (!('heroOfferBadgeText' in d) || d.heroOfferBadgeText.matches('^[\\s\\S]{0,240}$'))
+        && (!('heroDesktopAccount' in d) || d.heroDesktopAccount.matches('^[\\s\\S]{0,80}$'))
+        && (!('heroMobileAccount' in d) || d.heroMobileAccount.matches('^[\\s\\S]{0,80}$'))
+        && (!('productsSectionLabel' in d) || d.productsSectionLabel.matches('^[\\s\\S]{0,300}$'))
+        && (!('productsSectionTitle' in d) || d.productsSectionTitle.matches('^[\\s\\S]{0,300}$'))
+        && (!('projectsSectionLabel' in d) || d.projectsSectionLabel.matches('^[\\s\\S]{0,300}$'))
+        && (!('projectsSectionTitle' in d) || d.projectsSectionTitle.matches('^[\\s\\S]{0,300}$'))
+        && (!('offersSectionLabel' in d) || d.offersSectionLabel.matches('^[\\s\\S]{0,300}$'))
+        && (!('offersSectionTitle' in d) || d.offersSectionTitle.matches('^[\\s\\S]{0,300}$'))
+        && (!('productsSectionLabelSize' in d) || (n3 is number && n3 >= 8 && n3 <= 200))
+        && (!('productsSectionTitleSize' in d) || (n4 is number && n4 >= 8 && n4 <= 200))
+        && (!('projectsSectionLabelSize' in d) || (n5 is number && n5 >= 8 && n5 <= 200))
+        && (!('projectsSectionTitleSize' in d) || (n6 is number && n6 >= 8 && n6 <= 200))
+        && (!('offersSectionLabelSize' in d) || (n7 is number && n7 >= 8 && n7 <= 200))
+        && (!('offersSectionTitleSize' in d) || (n8 is number && n8 >= 8 && n8 <= 200))
+        && (!('logoUrl' in d) || d.logoUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.logoUrl is string && d.logoUrl.size() <= 2300 && (d.logoUrl == '' || d.logoUrl == old.get('logoUrl',''))))
+        && (!('heroDesktopVideoUrl' in d) || d.heroDesktopVideoUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroDesktopVideoUrl is string && d.heroDesktopVideoUrl.size() <= 2300 && (d.heroDesktopVideoUrl == '' || d.heroDesktopVideoUrl == old.get('heroDesktopVideoUrl',''))))
+        && (!('heroDesktopPosterUrl' in d) || d.heroDesktopPosterUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroDesktopPosterUrl is string && d.heroDesktopPosterUrl.size() <= 2300 && (d.heroDesktopPosterUrl == '' || d.heroDesktopPosterUrl == old.get('heroDesktopPosterUrl',''))))
+        && (!('heroMobileVideoUrl' in d) || d.heroMobileVideoUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroMobileVideoUrl is string && d.heroMobileVideoUrl.size() <= 2300 && (d.heroMobileVideoUrl == '' || d.heroMobileVideoUrl == old.get('heroMobileVideoUrl',''))))
+        && (!('heroMobilePosterUrl' in d) || d.heroMobilePosterUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroMobilePosterUrl is string && d.heroMobilePosterUrl.size() <= 2300 && (d.heroMobilePosterUrl == '' || d.heroMobilePosterUrl == old.get('heroMobilePosterUrl',''))))
+        && (!('logoKey' in d) || d.logoKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.logoKey is string && d.logoKey.size() <= 512 && (d.logoKey == '' || d.logoKey == old.get('logoKey',''))))
+        && (!('heroDesktopVideoKey' in d) || d.heroDesktopVideoKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroDesktopVideoKey is string && d.heroDesktopVideoKey.size() <= 512 && (d.heroDesktopVideoKey == '' || d.heroDesktopVideoKey == old.get('heroDesktopVideoKey',''))))
+        && (!('heroDesktopPosterKey' in d) || d.heroDesktopPosterKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroDesktopPosterKey is string && d.heroDesktopPosterKey.size() <= 512 && (d.heroDesktopPosterKey == '' || d.heroDesktopPosterKey == old.get('heroDesktopPosterKey',''))))
+        && (!('heroMobileVideoKey' in d) || d.heroMobileVideoKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroMobileVideoKey is string && d.heroMobileVideoKey.size() <= 512 && (d.heroMobileVideoKey == '' || d.heroMobileVideoKey == old.get('heroMobileVideoKey',''))))
+        && (!('heroMobilePosterKey' in d) || d.heroMobilePosterKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$') || (d.heroMobilePosterKey is string && d.heroMobilePosterKey.size() <= 512 && (d.heroMobilePosterKey == '' || d.heroMobilePosterKey == old.get('heroMobilePosterKey',''))))
+      ;
+    }
+    function isPublicCollection(collection) { return collection in ['projects','products','offers','clients','team','serviceTypes','processSteps']; }
+    function isPublicSettings(document) { return document in ['appSettings','clientsSection','consultationSection','heroText','heroVideo','process','productInquiry']; }
+    match /{collection}/{document} { allow get, list: if isPublicCollection(collection); }
+    match /settings/{document} { allow get: if isPublicSettings(document); }
+    match /content/map { allow get: if true; }
+    match /projects/{id} {
+      allow create: if isOwner() && isValidProject(request.resource.data,{});
+      allow update: if isOwner() && isValidProject(request.resource.data,resource.data);
+      allow delete: if false;
+    }
+    match /products/{id} {
+      allow create: if isOwner() && isValidProduct(request.resource.data,{});
+      allow update: if isOwner() && isValidProduct(request.resource.data,resource.data);
+      allow delete: if false;
+    }
+    match /offers/{id} {
+      allow create: if isOwner() && isValidOffer(id,request.resource.data,{});
+      allow update: if isOwner() && isValidOffer(id,request.resource.data,resource.data);
+      allow delete: if false;
+    }
+    match /settings/appSettings {
+      allow create: if isOwner() && isValidSettings(request.resource.data,{});
+      allow update: if isOwner() && isValidSettings(request.resource.data,resource.data);
+      allow delete: if false;
+    }
+    match /settings/currentOfferPublication {
+      allow get: if isOwner();
+      allow create: if isOwner() && isValidPointer(request.resource.data,{});
+      allow update: if isOwner() && isValidPointer(request.resource.data,resource.data);
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
