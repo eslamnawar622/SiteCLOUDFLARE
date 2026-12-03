@@ -132,3 +132,7 @@ Changed paths (checked against staged diff):
 - workers/media-reconcile/README.md
 - workers/media-reconcile/index.mjs
 - workers/media-reconcile/wrangler.toml
+
+## 2026-12-03 — Dell G15 Linux — Candidate reconciled with live setup
+
+Integrated expected origin/main3e948b5 auth/rules-only history into the media feature branch. The sole add/add work-log conflict was resolved by retaining the complete main log followed by the complete candidate entry. Inherited firebase.auth.json, firebase.rules.json and original firestore.rollback.rules; application source and tested rules/codec behavior are unchanged. Actual title Save20/54 and fullreload were verified; independent REST found only those sizes and updatedAt changed. Media runtime remains unpublished; environment/scheduler/performance and full editor-save gates remain.
