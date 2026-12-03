@@ -134,27 +134,35 @@ service cloud.firestore {
         : (old.get('status','') != 'current' || getAfter(pointerPath()).data.offerId != id);
     }
     function isValidOffer(id, d, old) {
+      let n0 = d.get('cardWidth',1);
+      let n1 = d.get('cardHeight',1);
+      let n2 = d.get('badgeSizeMobile',1);
+      let n3 = d.get('badgeSizeDesktop',1);
+      let n4 = d.get('currentMobileHeight',1);
+      let n5 = d.get('currentDesktopHeight',1);
+      let n6 = d.get('currentDesktopWidth',1);
+      let n7 = d.get('cardCols',1);
       return d.keys().hasAll(['title','description','status','startDate'])
         && changedOnly(d,old,['title','description','status','startDate','endDate','imageUrl','imageKey','imageMediaJson','videoUrl','videoKey','videoMediaJson','posterUrlDesktop','posterKeyDesktop','posterUrlMobile','posterKeyMobile','badgeText','badgePositionMobile','badgePositionDesktop','badgeOrientationMobile','badgeOrientationDesktop','badgeSizeMobile','badgeSizeDesktop','displayDate','showDate','currentMobileHeight','currentDesktopHeight','currentDesktopWidth','cardHeight','cardCols','isDeleted','deletedAt'])
         && uidUnchanged(d)
         && d.title.matches('^[\\s\\S]{0,240}$') && d.title.size() > 0 && (d.description is string && d.description.size() <= 20000)
-        && d.status in ['current','archived'] && immutableCreated(d,old,'startDate') && optionalStamp(d,'endDate') && optionalStamp(d,'deletedAt')
-        && optionalBool(d,'isDeleted') && (!old.get('isDeleted',false) || d.get('isDeleted',false))
+        && d.status in ['current','archived'] && immutableCreated(d,old,'startDate') && (!('endDate' in d) || d.endDate is timestamp) && (!('deletedAt' in d) || d.deletedAt is timestamp)
+        && (!('isDeleted' in d) || d.isDeleted is bool) && (!old.get('isDeleted',false) || d.get('isDeleted',false))
         && (!d.get('isDeleted',false) || (d.status == 'archived' && d.deletedAt is timestamp))
-        && optionalMedia(d,old,'imageMedia') && optionalMedia(d,old,'videoMedia')
-        && optionalMediaJson(d,'imageMediaJson') && optionalMediaJson(d,'videoMediaJson')
-        && sameOrReadyUrl(d.get('imageUrl',''),old.get('imageUrl','')) && sameOrReadyKey(d.get('imageKey',''),old.get('imageKey',''))
-        && sameOrReadyUrl(d.get('videoUrl',''),old.get('videoUrl','')) && sameOrReadyKey(d.get('videoKey',''),old.get('videoKey',''))
-        && sameOrReadyUrl(d.get('posterUrlDesktop',''),old.get('posterUrlDesktop','')) && sameOrReadyKey(d.get('posterKeyDesktop',''),old.get('posterKeyDesktop',''))
-        && sameOrReadyUrl(d.get('posterUrlMobile',''),old.get('posterUrlMobile','')) && sameOrReadyKey(d.get('posterKeyMobile',''),old.get('posterKeyMobile',''))
-        && d.get('badgeText','').matches('^[\\s\\S]{0,240}$') && d.get('displayDate','').matches('^[\\s\\S]{0,100}$') && optionalBool(d,'showDate') && layout(d)
+        && (!('imageMedia' in d) || ('imageMedia' in old && d.imageMedia == old.imageMedia)) && (!('videoMedia' in d) || ('videoMedia' in old && d.videoMedia == old.videoMedia))
+        && (!('imageMediaJson' in d) || (d.imageMediaJson is string && d.imageMediaJson.size() <= 12000)) && (!('videoMediaJson' in d) || (d.videoMediaJson is string && d.videoMediaJson.size() <= 12000))
+        && (!('imageUrl' in d) || (d.imageUrl == old.get('imageUrl','') ? (d.imageUrl is string && d.imageUrl.size() <= 2300) : (d.imageUrl == '' || d.imageUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$')))) && (!('imageKey' in d) || (d.imageKey == old.get('imageKey','') ? (d.imageKey is string && d.imageKey.size() <= 512) : (d.imageKey == '' || d.imageKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$'))))
+        && (!('videoUrl' in d) || (d.videoUrl == old.get('videoUrl','') ? (d.videoUrl is string && d.videoUrl.size() <= 2300) : (d.videoUrl == '' || d.videoUrl.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$')))) && (!('videoKey' in d) || (d.videoKey == old.get('videoKey','') ? (d.videoKey is string && d.videoKey.size() <= 512) : (d.videoKey == '' || d.videoKey.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$'))))
+        && (!('posterUrlDesktop' in d) || (d.posterUrlDesktop == old.get('posterUrlDesktop','') ? (d.posterUrlDesktop is string && d.posterUrlDesktop.size() <= 2300) : (d.posterUrlDesktop == '' || d.posterUrlDesktop.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$')))) && (!('posterKeyDesktop' in d) || (d.posterKeyDesktop == old.get('posterKeyDesktop','') ? (d.posterKeyDesktop is string && d.posterKeyDesktop.size() <= 512) : (d.posterKeyDesktop == '' || d.posterKeyDesktop.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$'))))
+        && (!('posterUrlMobile' in d) || (d.posterUrlMobile == old.get('posterUrlMobile','') ? (d.posterUrlMobile is string && d.posterUrlMobile.size() <= 2300) : (d.posterUrlMobile == '' || d.posterUrlMobile.matches('^https://pub-57b2de7eedaa4c00aa47337364c8cebd[.]r2[.]dev/media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$')))) && (!('posterKeyMobile' in d) || (d.posterKeyMobile == old.get('posterKeyMobile','') ? (d.posterKeyMobile is string && d.posterKeyMobile.size() <= 512) : (d.posterKeyMobile == '' || d.posterKeyMobile.matches('^media/v1/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/(image-(480|960|1600|2400)|fallback|mobile|desktop|posterDesktop|posterMobile)[.](webp|jpg|png|mp4)$'))))
+        && d.get('badgeText','').matches('^[\\s\\S]{0,240}$') && d.get('displayDate','').matches('^[\\s\\S]{0,100}$') && (!('showDate' in d) || d.showDate is bool) && (!('cardWidth' in d) || (n0 is number && n0 >= 1 && n0 <= 4000)) && (!('cardHeight' in d) || (n1 is number && n1 >= 1 && n1 <= 4000))
         && (!('badgePositionMobile' in d) || d.badgePositionMobile in ['top-left','top-center','top-right','middle-left','middle-center','middle-right','bottom-left','bottom-center','bottom-right'])
         && (!('badgePositionDesktop' in d) || d.badgePositionDesktop in ['top-left','top-center','top-right','middle-left','middle-center','middle-right','bottom-left','bottom-center','bottom-right'])
         && (!('badgeOrientationMobile' in d) || d.badgeOrientationMobile in ['horizontal','vertical'])
         && (!('badgeOrientationDesktop' in d) || d.badgeOrientationDesktop in ['horizontal','vertical'])
-        && optionalNumber(d,'badgeSizeMobile',1,500) && optionalNumber(d,'badgeSizeDesktop',1,500)
-        && optionalNumber(d,'currentMobileHeight',1,4000) && optionalNumber(d,'currentDesktopHeight',1,4000) && optionalNumber(d,'currentDesktopWidth',1,4000)
-        && optionalNumber(d,'cardCols',1,6) && offerSlot(id,d,old);
+        && (!('badgeSizeMobile' in d) || (n2 is number && n2 >= 1 && n2 <= 500)) && (!('badgeSizeDesktop' in d) || (n3 is number && n3 >= 1 && n3 <= 500))
+        && (!('currentMobileHeight' in d) || (n4 is number && n4 >= 1 && n4 <= 4000)) && (!('currentDesktopHeight' in d) || (n5 is number && n5 >= 1 && n5 <= 4000)) && (!('currentDesktopWidth' in d) || (n6 is number && n6 >= 1 && n6 <= 4000))
+        && (!('cardCols' in d) || (n7 is number && n7 >= 1 && n7 <= 6)) && offerSlot(id,d,old);
     }
     function isValidPointer(d, old) {
       return d.keys().hasAll(['offerId','revision']) && d.keys().hasOnly(['offerId','revision'])

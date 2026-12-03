@@ -185,6 +185,40 @@ test('actual-schema 36-field legacy settings permit section font save and mixed 
   await assertFails(updateDoc(doc(db,'settings','appSettings'),{heroMobileVideoUrl:'https://foreign.example/new.mp4'}));
   await assertFails(updateDoc(doc(db,'settings','appSettings'),{heroMobileVideoUrl:legacy.logoUrl}));
 });
+// Synthetic23-field public-current-offer schema; no production IDs/copy/media.
+function legacyCurrentOfferShape() {
+  return {title:'عنوان عرض تجريبي مستقل',description:'وصف عربي تجريبي للتحقق من تحديث فيديو العرض الحالي مع الاحتفاظ بالصورة القديمة والتنسيق والإحصاءات',status:'current',startDate:Timestamp.fromMillis(1577836800000),
+    imageUrl:publicBase+'legacy-offer-fixture/image.jpg',imageKey:'legacy-offer-fixture/image.jpg',videoUrl:publicBase+'legacy-offer-fixture/video.mp4',videoKey:'legacy-offer-fixture/video.mp4',
+    posterUrlDesktop:publicBase+'legacy-offer-fixture/poster-desktop.jpg',posterKeyDesktop:'legacy-offer-fixture/poster-desktop.jpg',posterUrlMobile:publicBase+'legacy-offer-fixture/poster-mobile.jpg',posterKeyMobile:'legacy-offer-fixture/poster-mobile.jpg',
+    badgeText:'عرض تجريبي',badgePositionMobile:'top-left',badgePositionDesktop:'top-left',badgeOrientationMobile:'horizontal',badgeOrientationDesktop:'horizontal',badgeSizeMobile:120,badgeSizeDesktop:125,currentMobileHeight:400,currentDesktopHeight:600,currentDesktopWidth:60,
+    stats:{totalViews:12,totalClicks:3,mobileViews:8,desktopViews:4,history:Array.from({length:6},(_,i)=>({date:`2020-01-0${i+1}`,views:2,clicks:0}))}};
+}
+function fullOfferVideoPatch(legacy,prepared) {
+  const {status,startDate,stats,imageUrl,imageKey,...uiCopyAndLayout}=legacy;
+  void status;void startDate;void stats;void imageUrl;void imageKey;
+  return {...uiCopyAndLayout,videoMediaJson:JSON.stringify(prepared),videoUrl:prepared.url,videoKey:prepared.key,posterUrlDesktop:prepared.posterUrlDesktop,posterKeyDesktop:prepared.posterKeyDesktop,posterUrlMobile:prepared.posterUrlMobile,posterKeyMobile:prepared.posterKeyMobile};
+}
+test('full actual-schema legacy current offer supports prepared video edits and atomic full replacement',async(t)=>{
+  const db=owner();const legacy=legacyCurrentOfferShape();assert.equal(Object.keys(legacy).length,23);const prepared=media(80,true);
+  for(const withPointer of[false,true]){
+    await environment.clearFirestore();
+    await seed({'offers/legacy-full':legacy,...(withPointer?{'settings/currentOfferPublication':{offerId:'legacy-full',revision:1}}:{})});
+    t.diagnostic(`full offer video update with pointer ${withPointer?'present':'absent'}`);
+    await assertSucceeds(updateDoc(doc(db,'offers','legacy-full'),fullOfferVideoPatch(legacy,prepared)));
+    t.diagnostic(`full offer video update passed with pointer ${withPointer?'present':'absent'}`);
+    const saved=(await getDoc(doc(db,'offers','legacy-full'))).data();assert.deepEqual(saved.stats,legacy.stats);assert.equal(saved.imageUrl,legacy.imageUrl);assert.equal(saved.imageKey,legacy.imageKey);assert.equal(saved.startDate.toMillis(),legacy.startDate.toMillis());
+    await assertFails(updateDoc(doc(db,'offers','legacy-full'),{stats:{...legacy.stats,totalViews:999}}));
+  }
+  const image=media(81);const {stats,...withoutStats}=legacy;void stats;
+  const replacement={...withoutStats,...fullOfferVideoPatch(legacy,media(82,true)),title:'عرض تجريبي جديد بالكامل',startDate:Timestamp.now(),imageUrl:image.url,imageKey:image.key,imageMediaJson:JSON.stringify(image)};
+  const rejected=writeBatch(db);rejected.set(doc(db,'offers','full-next'),replacement);rejected.set(doc(db,'settings','currentOfferPublication'),{offerId:'full-next',revision:2});
+  t.diagnostic('full offer replacement rollback when former current was not archived');await assertFails(rejected.commit());
+  assert.equal((await getDoc(doc(db,'offers','full-next'))).exists(),false);assert.equal((await getDoc(doc(db,'offers','legacy-full'))).data().status,'current');assert.equal((await getDoc(doc(db,'settings','currentOfferPublication'))).data().offerId,'legacy-full');
+  const replacementBatch=writeBatch(db);replacementBatch.update(doc(db,'offers','legacy-full'),{status:'archived',endDate:Timestamp.now()});replacementBatch.set(doc(db,'offers','full-next'),replacement);replacementBatch.set(doc(db,'settings','currentOfferPublication'),{offerId:'full-next',revision:2});
+  t.diagnostic('atomic full-schema replacement archives legacy offer and publishes prepared payload');await assertSucceeds(replacementBatch.commit());
+  t.diagnostic('atomic full-schema replacement passed');
+  assert.equal((await getDoc(doc(db,'offers','legacy-full'))).data().status,'archived');assert.deepEqual((await getDoc(doc(db,'offers','legacy-full'))).data().stats,legacy.stats);assert.equal((await getDoc(doc(db,'settings','currentOfferPublication'))).data().offerId,'full-next');
+});
 test('current offers require atomic pointer publication and previous current archival',async()=>{
   const db=owner();await assertFails(setDoc(doc(db,'offers','lonely'),offer(20,'current')));
   await assertSucceeds(publish(db,'first'));
