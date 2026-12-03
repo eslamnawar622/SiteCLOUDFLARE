@@ -1,0 +1,16 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Axis Design Studio",
+        "supportEmail": "nawareslam330@gmail.com",
+        "authorizedRedirectUris": [
+          "https://site-cloudflare.vercel.app",
+          "https://axis-design-studio.firebaseapp.com/__/auth/handler",
+          "http://localhost",
+          "http://127.0.0.1"
+        ]
+      }
+    }
+  }
+}

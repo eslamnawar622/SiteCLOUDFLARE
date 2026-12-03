@@ -1,0 +1,9 @@
+# Website work log
+
+## 2026-12-03 — Dell G15 Linux — Google authentication bootstrap approved
+
+Owner approved enabling Google login and reviewed owner-only content publication for verified IAM owner nawareslam330@gmail.com on existing Firebase project axis-design-studio (35214129698), separate from the employee application. This commit prepares ONLY Google provider configuration with explicit production/local redirect origins. Existing public website source, media and Firestore rules are unchanged. Before setup: project ACTIVE and owner IAM verified, but Auth configuration endpoints return CONFIGURATION_NOT_FOUND/404 and candidate admin sign-in visibly reports missing setup. Expected after applying this exact config: Google provider available; Firestore writes remain denied until separately tested owner rules are released.
+
+Changed paths: firebase.auth.json; docs/WORK_LOG.md. JSON parsing passed and exact known project/email/origins reviewed. No Auth deployment has occurred at preparation time. No credential or token is included. Current media pipeline remains a separate uncommitted candidate and is NOT published by this commit. Release operator must record actual Auth result and independently verify provider/allowed domains before claiming success.
+
+Device authentication was verified against GitHub SSH fingerprint SHA256:MoSgDbQPLBLwZGjJYf7Y+t1xY3SnF793CmasctUelfo (Dell G15 Linux). Auth deployment is the only intended external change; enabling sign-in does not grant CMS write access.
