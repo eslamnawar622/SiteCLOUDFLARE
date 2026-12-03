@@ -7,3 +7,5 @@ Owner approved enabling Google login and reviewed owner-only content publication
 Changed paths: firebase.auth.json; docs/WORK_LOG.md. JSON parsing passed and exact known project/email/origins reviewed. No Auth deployment has occurred at preparation time. No credential or token is included. Current media pipeline remains a separate uncommitted candidate and is NOT published by this commit. Release operator must record actual Auth result and independently verify provider/allowed domains before claiming success.
 
 Device authentication was verified against GitHub SSH fingerprint SHA256:MoSgDbQPLBLwZGjJYf7Y+t1xY3SnF793CmasctUelfo (Dell G15 Linux). Auth deployment is the only intended external change; enabling sign-in does not grant CMS write access.
+
+Follow-up: applying 1459e32 returned HTTP400 INVALID_OAUTH_CLIENT_REDIRECT_URI; no successful Auth activation claimed. Narrowed provider bootstrap redirects to the two known HTTPS production URLs. Local authorized domains will be verified separately after provisioning. This removes optional development redirects; CMS access scope is unchanged.
