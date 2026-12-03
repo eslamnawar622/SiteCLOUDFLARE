@@ -1,6 +1,6 @@
 # ADR: Automatic marketing website media preparation
 
-Status: Owner-approved; candidate implemented, verification and release gates pending.
+Status: Owner-approved; media runtime published on Vercel; periodic recovery caller inactive.
 Date: 2026-12-03 (Cairo).
 Decider: Eslam Nawar.
 
@@ -155,4 +155,4 @@ R2's free storage includes Cloudinary processing.
 
 ## Implementation evidence (2026-12-03)
 
-See canonical docs/SESSION_HANDOFF.md for current verification. Verified Free-plan effective limits are 10,000,000 bytes/25MP per image and 100,000,000 bytes/180s per video. Cloudinary is processing-only for ready assets; retained staging sources still consume provider storage until a separate safe cleanup policy is approved. Custom-domain caching is deferred by the owner. Google owner login and bounded owner-save rules are live; an actual section-title font save persisted after reload. The automatic media application and scheduler remain unpublished.
+See canonical docs/SESSION_HANDOFF.md for current verification. Verified Free-plan effective limits are 10,000,000 bytes/25MP per image and 100,000,000 bytes/180s per video. Cloudinary is processing-only for ready assets; retained staging sources still consume provider storage until a separate safe cleanup policy is approved. Custom-domain caching is deferred by the owner. Google owner login and bounded owner-save rules are live; an actual section-title font save persisted after reload. The automatic media application is published from main ac62527 on Vercel. Actual owner image upload and hero mobile video upload/Save/reload/public playback passed. Periodic recovery scheduler remains inactive. Network timing targets remain unmeasured, and a smaller delivery rendition does not preserve source pixel resolution; the exact original is retained privately.
