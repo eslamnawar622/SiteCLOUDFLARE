@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { subscribeToSettings, SettingsData } from "@/lib/firestore/settings";
 import { optimizedMediaUrl } from "@/lib/optimized-media";
+import { mediaVariant } from "@/lib/media-upload-client";
 
 interface HeroVideoProps {
   initialData?: SettingsData | null;
@@ -15,6 +16,9 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const inViewRef = useRef(true);
   const [playing, setPlaying] = useState(false);
+  const [automaticPlayback, setAutomaticPlayback] = useState(true);
+  const allowPlayback = useRef(true);
+  const manualPlayback = useRef(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToSettings((data) => {
@@ -23,10 +27,24 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
     return () => unsubscribe();
   }, []);
 
-  const desktopUrl = optimizedMediaUrl(settings?.heroDesktopVideoUrl);
-  const mobileUrl = optimizedMediaUrl(settings?.heroMobileVideoUrl);
-  const desktopPoster = optimizedMediaUrl(settings?.heroDesktopPosterUrl);
-  const mobilePoster = optimizedMediaUrl(settings?.heroMobilePosterUrl);
+  const desktopUrl = settings?.heroDesktopMedia ? mediaVariant(settings.heroDesktopMedia, "desktop").url : optimizedMediaUrl(settings?.heroDesktopVideoUrl);
+  const mobileUrl = settings?.heroMobileMedia ? mediaVariant(settings.heroMobileMedia, "mobile").url
+    : settings?.heroMobileVideoUrl ? optimizedMediaUrl(settings.heroMobileVideoUrl)
+    : settings?.heroDesktopMedia ? mediaVariant(settings.heroDesktopMedia, "mobile").url : desktopUrl;
+  const desktopPoster = settings?.heroDesktopMedia?.posterUrlDesktop || optimizedMediaUrl(settings?.heroDesktopPosterUrl);
+  const mobilePoster = settings?.heroMobileMedia?.posterUrlMobile || optimizedMediaUrl(settings?.heroMobilePosterUrl) || settings?.heroDesktopMedia?.posterUrlMobile;
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & {connection?: EventTarget & {saveData?: boolean}}).connection;
+    const update = () => {
+      allowPlayback.current = !reducedMotion.matches && !connection?.saveData;
+      setAutomaticPlayback(allowPlayback.current);
+      if (!allowPlayback.current && !manualPlayback.current) {videoRef.current?.pause(); setPlaying(false);}
+    };
+    update(); reducedMotion.addEventListener("change", update); connection?.addEventListener("change", update);
+    return () => {reducedMotion.removeEventListener("change", update); connection?.removeEventListener("change", update);};
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -35,11 +53,11 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
     const reload = () => {
       setPlaying(false);
       video.load();
-      if (inViewRef.current && !document.hidden) void video.play().catch(() => {});
+      if (inViewRef.current && !document.hidden && (allowPlayback.current || manualPlayback.current)) void video.play().catch(() => {});
     };
     breakpoint.addEventListener("change", reload);
     const resume = () => {
-      if (!document.hidden && inViewRef.current) void video.play().catch(() => {});
+      if (!document.hidden && inViewRef.current && (allowPlayback.current || manualPlayback.current)) void video.play().catch(() => {});
       else video.pause();
     };
     const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
@@ -92,14 +110,15 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
           key={`${desktopUrl}|${mobileUrl}`}
           aria-label="فيديو تعريفي بأكسيس ديزاين ستوديو"
           className={`absolute inset-0 w-full h-full object-cover ${playing ? "opacity-100" : "opacity-0"}`}
-          autoPlay
+          autoPlay={automaticPlayback}
           muted={muted}
           loop
           playsInline
-          preload="auto"
+          preload={automaticPlayback ? "auto" : "none"}
           onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
           onLoadedData={(event) => {
-            if (inViewRef.current && !document.hidden) void event.currentTarget.play().catch(() => {});
+            if (inViewRef.current && !document.hidden && (allowPlayback.current || manualPlayback.current)) void event.currentTarget.play().catch(() => {});
           }}
         >
           <source media="(min-width: 768px)" src={desktopUrl || mobileUrl} type="video/mp4" />
@@ -165,6 +184,8 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
           )}
         </div>
       </div>
+
+      {!playing && (desktopUrl || mobileUrl) && <button type="button" aria-label="تشغيل الفيديو" className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; void videoRef.current?.play().catch(() => {});}}>تشغيل الفيديو</button>}
 
       {/* زرار الصوت */}
       {(desktopUrl || mobileUrl) && (

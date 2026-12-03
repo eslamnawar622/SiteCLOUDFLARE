@@ -44,6 +44,7 @@ export default async function ProductDetailPage({
         <ProjectGalleryLightbox
           mainImage={product.mainImage}
           gallery={product.gallery || []}
+          galleryMedia={product.galleryMedia}
           title={product.name}
           badgeText={product.category}
           magnifierSize={settings?.magnifierSize}

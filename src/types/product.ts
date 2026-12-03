@@ -1,3 +1,5 @@
+import type { PreparedMedia } from "@/lib/media-upload-client";
+
 export interface Product {
   id: string;
   slug: string;
@@ -7,6 +9,7 @@ export interface Product {
   description: string;
   shortDescription: string;
   mainImage: string;
+  galleryMedia?: PreparedMedia[];
   gallery: string[];
   galleryKeys?: string[];
   featured: boolean;

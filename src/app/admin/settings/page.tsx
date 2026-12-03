@@ -1,18 +1,21 @@
 "use client";
+import { useMediaUploader, useMediaDraft, type PreparedMedia } from "@/lib/media-upload-client";
+import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/MediaUploadProgress";
+
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { getSettings, updateSettings } from "@/lib/firestore/settings";
+import { getSettings, updateSettings, type SettingsData } from "@/lib/firestore/settings";
 
 const DEFAULT_LOGO_URL =
   "https://res.cloudinary.com/yrltdsrw/image/upload/Gemini_Generated_Image_kkpgr8kkpgr8kkpg_lvwkws.png";
 
 export default function AdminSettingsPage() {
   // ─── Logo ───
+  const [logoMedia, setLogoMedia] = useState<PreparedMedia | null>(null);
   const [logoUrl, setLogoUrl] = useState("");
   const [logoKey, setLogoKey] = useState("");
   const [logoHeight, setLogoHeight] = useState(56);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   // ─── WhatsApp ───
@@ -29,13 +32,30 @@ export default function AdminSettingsPage() {
   const [showProductsSection, setShowProductsSection] = useState(true);
 
   // ─── Loading / Saving ───
+  const [expectedBase, setExpectedBase] = useState<SettingsData | null>(null);
+  const loadedBase = useRef<SettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const logoUploader = useMediaUploader("settings:logo", "hero", media => {
+    setLogoMedia(media); setLogoUrl(media.url); setLogoKey(media.key);
+  });
+  const draftValue = {logoMedia, logoUrl, logoKey, logoHeight, whatsappNumber, whatsappMessage,
+    magnifierSize, magnifierZoom, showProductsSection, expectedBase};
+  const draftSession = useMediaDraft("settings:editor", draftValue, draft => {
+    if (!draft || typeof draft.logoUrl !== "string") return;
+    setExpectedBase(draft.expectedBase);
+    setLogoMedia(draft.logoMedia); setLogoUrl(draft.logoUrl); setLogoKey(draft.logoKey); setLogoHeight(draft.logoHeight);
+    setWhatsappNumber(draft.whatsappNumber); setWhatsappMessage(draft.whatsappMessage);
+    setMagnifierSize(draft.magnifierSize); setMagnifierZoom(draft.magnifierZoom); setShowProductsSection(draft.showProductsSection);
+  }, !loading, () => loadedBase.current);
 
   useEffect(() => {
     async function load() {
       const data = await getSettings();
+      loadedBase.current = data; setExpectedBase(data);
       if (data) {
+        setLogoMedia(data.logoMedia || null);
         setLogoUrl(data.logoUrl || "");
         setLogoKey(data.logoKey || "");
         setLogoHeight(data.logoHeight || 56);
@@ -53,57 +73,13 @@ export default function AdminSettingsPage() {
     load();
   }, []);
 
-  async function uploadToR2(
-    file: File,
-    folder: string,
-    setUploading: (v: boolean) => void,
-    inputRef: React.RefObject<HTMLInputElement | null>
-  ): Promise<{ url: string; key: string } | null> {
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", folder);
-      const res = await fetch("/api/r2/upload", {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) throw new Error("فشل الرفع");
-      return await res.json();
-    } catch (error) {
-      console.error(error);
-      alert("فشل رفع الملف، حاول تاني");
-      return null;
-    } finally {
-      setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
-    }
-  }
-
-  async function deleteFromR2(key: string) {
-    if (!key) return;
-    try {
-      await fetch("/api/r2/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key }),
-      });
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const result = await uploadToR2(file, "logo", setUploadingLogo, logoInputRef);
-    if (!result) return;
-    if (logoKey) await deleteFromR2(logoKey);
-    setLogoUrl(result.url);
-    setLogoKey(result.key);
+    const input = e.currentTarget; const file = input.files?.[0]; if (!file) return;
+    await logoUploader.upload(file); input.value = "";
   }
 
   async function handleSave() {
+    if (draftSession.available || logoUploader.busy) return;
     const cleaned = whatsappNumber.replace(/\s/g, "").replace(/^0/, "");
     if (!cleaned || cleaned.length < 10) {
       alert("رقم الواتساب غير صحيح");
@@ -111,20 +87,24 @@ export default function AdminSettingsPage() {
     }
     setSaving(true);
     try {
-      await updateSettings({
+      const saved = await updateSettings({
         whatsappNumber: cleaned,
         whatsappMessage: whatsappMessage.trim(),
         magnifierSize,
         magnifierZoom,
+        logoMedia,
         logoUrl,
         logoKey,
         logoHeight,
         showProductsSection,
-      });
+      }, expectedBase);
+      loadedBase.current = saved; setExpectedBase(saved); setWhatsappNumber(cleaned); setWhatsappMessage(whatsappMessage.trim());
+      draftSession.begin({...draftValue, whatsappNumber: cleaned, whatsappMessage: whatsappMessage.trim(), expectedBase: saved});
+      logoUploader.clear();
       alert("✅ تم حفظ الإعدادات");
     } catch (error) {
       console.error(error);
-      alert("❌ فشل الحفظ");
+      alert(error instanceof Error ? error.message : "❌ فشل الحفظ");
     } finally {
       setSaving(false);
     }
@@ -137,6 +117,7 @@ export default function AdminSettingsPage() {
       <h1 className="text-2xl font-bold text-text-primary mb-2">
         ⚙️ الإعدادات العامة
       </h1>
+      <MediaDraftRecovery draft={draftSession} />
       <p className="text-text-muted text-sm mb-8">
         إعدادات اللوجو والتواصل وعدسة التكبير
       </p>
@@ -169,12 +150,10 @@ export default function AdminSettingsPage() {
                 type="file"
                 accept="image/*"
                 onChange={handleLogoUpload}
-                disabled={uploadingLogo}
+                disabled={logoUploader.busy || draftSession.available}
                 className="block w-full text-sm text-text-secondary file:ml-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary file:text-white hover:file:bg-primary-dark file:cursor-pointer cursor-pointer"
               />
-              {uploadingLogo && (
-                <p className="text-xs text-primary">⏳ جاري رفع اللوجو...</p>
-              )}
+              <MediaUploadProgress kind="image" uploader={logoUploader} />
               <p className="text-[10px] text-text-muted">
                 يفضّل صورة PNG بخلفية شفافة
               </p>
@@ -237,7 +216,7 @@ export default function AdminSettingsPage() {
 
           <button
             onClick={handleSave}
-            disabled={saving || uploadingLogo}
+            disabled={saving || logoUploader.busy || draftSession.available}
             className="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 text-white py-2.5 rounded-full font-medium transition-colors"
           >
             {saving ? "جاري الحفظ..." : "💾 حفظ اللوجو"}
@@ -376,7 +355,7 @@ export default function AdminSettingsPage() {
         <div className="sticky bottom-6 bg-surface-raised border border-border rounded-xl p-4 shadow-lg">
           <button
             onClick={handleSave}
-            disabled={saving || uploadingLogo}
+            disabled={saving || logoUploader.busy || draftSession.available}
             className="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 text-white py-3 rounded-full font-bold text-lg transition-colors"
           >
             {saving ? "⏳ جاري الحفظ..." : "💾 حفظ كل التعديلات"}

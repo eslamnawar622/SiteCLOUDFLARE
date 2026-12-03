@@ -11,6 +11,7 @@ import {
 import { getSettings, subscribeToSettings } from "@/lib/firestore/settings";
 import { Offer, BadgePosition, BadgeOrientation } from "@/types/offer";
 import { optimizedMediaUrl } from "@/lib/optimized-media";
+import { mediaVariant } from "@/lib/media-upload-client";
 
 function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
@@ -79,6 +80,9 @@ function getBadgeShapeClasses(
 export default function OffersSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const inViewRef = useRef(false);
+  const manualPlayback = useRef(false);
+  const [automaticPlayback, setAutomaticPlayback] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const [loadVideo, setLoadVideo] = useState(false);
   const [currentOffer, setCurrentOffer] = useState<Offer | null>(null);
   const [archivedOffers, setArchivedOffers] = useState<Offer[]>([]);
@@ -100,14 +104,26 @@ export default function OffersSection() {
   // ⛔ منع عرض القيم الافتراضية قبل ما توصل الإعدادات الحقيقية من فايرستور
   const [headerReady, setHeaderReady] = useState(false);
 
+  const preparedVideoUrl = currentOffer?.videoMedia
+    ? mediaVariant(currentOffer.videoMedia, isDesktop ? "desktop" : "mobile").url
+    : optimizedMediaUrl(currentOffer?.videoUrl);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & {connection?: EventTarget & {saveData?: boolean}}).connection;
+    const update = () => setAutomaticPlayback(!motion.matches && !connection?.saveData);
+    update(); motion.addEventListener("change", update); connection?.addEventListener("change", update);
+    return () => {motion.removeEventListener("change", update); connection?.removeEventListener("change", update);};
+  }, []);
+
   // Warm up only near the offer, then play while visible. This keeps the
   // below-the-fold video from competing with the opening video and poster.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !currentOffer?.videoUrl) return;
+    if (!video || !preparedVideoUrl) return;
+    if (!automaticPlayback && !manualPlayback.current) {video.pause(); return;}
     if (!("IntersectionObserver" in window)) {
       inViewRef.current = true;
-      video.src = optimizedMediaUrl(currentOffer.videoUrl);
+      video.src = preparedVideoUrl;
       video.preload = "auto";
       void video.play().catch(() => {});
       return;
@@ -135,7 +151,7 @@ export default function OffersSection() {
       playbackObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [currentOffer?.videoUrl]);
+  }, [currentOffer?.id, preparedVideoUrl, automaticPlayback]);
 
   useEffect(() => {
     async function loadData() {
@@ -188,6 +204,8 @@ export default function OffersSection() {
   function handleToggleSound() {
     const video = videoRef.current;
     if (!video) return;
+    manualPlayback.current = true; inViewRef.current = true; setLoadVideo(true);
+    if (!video.currentSrc) video.src = preparedVideoUrl;
     if (muted) {
       video.currentTime = 0;
       video.muted = false;
@@ -312,7 +330,7 @@ export default function OffersSection() {
                     ref={videoRef}
                     aria-label="فيديو العرض الحالي"
                     className="w-full h-full object-cover"
-                    src={loadVideo ? optimizedMediaUrl(currentOffer.videoUrl) : undefined}
+                    src={loadVideo ? preparedVideoUrl : undefined}
                     poster={posterUrl || currentOffer.imageUrl}
                     preload={loadVideo ? "auto" : "none"}
                     onLoadedData={() => {
@@ -320,10 +338,13 @@ export default function OffersSection() {
                         void videoRef.current?.play().catch(() => {});
                       }
                     }}
+                    onPlaying={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
                     muted={muted}
                     loop
                     playsInline
                   />
+                  {!playing && <button type="button" aria-label="تشغيل فيديو العرض" className="absolute inset-0 m-auto h-fit w-fit rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; inViewRef.current = true; setLoadVideo(true); const video = videoRef.current; if (video) {if (!video.currentSrc) video.src = preparedVideoUrl; void video.play().catch(() => {});}}}>تشغيل الفيديو</button>}
                   <button
                     onClick={handleToggleSound}
                     className="absolute bottom-4 left-4 z-20 flex items-center gap-2 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white px-4 py-3 rounded-full transition-all duration-300 hover:scale-105 border border-white/20 shadow-lg"

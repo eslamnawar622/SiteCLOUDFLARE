@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import Link from "next/link";
 import FadeInWhenVisible from "@/components/shared/FadeInWhenVisible";
 import type { Product } from "@/types/product";
@@ -15,7 +15,7 @@ export default function ProductsGrid({ products }: { products: Product[] }) {
         const zoom = product.imageZoom ?? 1;
 
         return (
-          <FadeInWhenVisible key={product.id} delay={index * 0.08}>
+          <FadeInWhenVisible key={product.id} delay={Math.min(index, 5) * 0.04}>
             <Link
               href={`/products/${product.slug}`}
               className="group block bg-surface rounded-2xl overflow-hidden border border-border hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 mx-auto"
@@ -33,6 +33,7 @@ export default function ProductsGrid({ products }: { products: Product[] }) {
               >
                 <Image
                   src={product.mainImage}
+                media={product.galleryMedia?.find(media => media.url === product.mainImage)}
                   alt={product.name}
                   fill
                   className={`${

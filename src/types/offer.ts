@@ -1,3 +1,5 @@
+import type { PreparedMedia } from "@/lib/media-upload-client";
+
 export interface OfferStats {
   totalViews: number;
   totalClicks: number;
@@ -28,6 +30,8 @@ export interface Offer {
   id: string;
   title: string;
   description: string;
+  imageMedia?: PreparedMedia;
+  videoMedia?: PreparedMedia;
   imageUrl?: string;
   imageKey?: string;
   videoUrl?: string;

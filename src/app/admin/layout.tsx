@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import AdminGate from "@/components/admin/AdminGate";
 
 const navItems = [
    { href: "/admin/projects", label: "🏗️ المشاريع", id: "projects" },
@@ -29,7 +30,7 @@ export default function AdminLayout({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-surface flex">
+    <AdminGate><div className="min-h-screen bg-surface flex">
       {/* Sidebar */}
       <aside
         className={`${
@@ -90,6 +91,6 @@ export default function AdminLayout({
       >
         <div className="p-6">{children}</div>
       </main>
-    </div>
+    </div></AdminGate>
   );
 }

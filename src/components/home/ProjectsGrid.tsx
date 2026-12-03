@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import Link from "next/link";
 import FadeInWhenVisible from "@/components/shared/FadeInWhenVisible";
 import type { Project } from "@/types/project";
@@ -9,7 +9,7 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       {projects.map((project, index) => (
-        <FadeInWhenVisible key={project.id} delay={index * 0.08}>
+        <FadeInWhenVisible key={project.id} delay={Math.min(index, 5) * 0.04}>
           <Link
             href={`/projects/${project.slug}`}
             className="group block bg-surface rounded-2xl overflow-hidden border border-border hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 mx-auto"
@@ -27,6 +27,7 @@ export default function ProjectsGrid({ projects }: { projects: Project[] }) {
             >
               <Image
                 src={project.mainImage}
+                media={project.galleryMedia?.find(media => media.url === project.mainImage)}
                 alt={project.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-500"

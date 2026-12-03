@@ -1,0 +1,10 @@
+name = "axis-site-media-reconcile"
+main = "index.mjs"
+compatibility_date = "2026-12-03"
+workers_dev = false
+
+# Kept inactive until the authenticated candidate and Vercel environment pass.
+# Release activation: set crons = ["* * * * *"] and install the SAME private
+# MEDIA_RECONCILE_SECRET on this Worker and the website project.
+[triggers]
+crons = []

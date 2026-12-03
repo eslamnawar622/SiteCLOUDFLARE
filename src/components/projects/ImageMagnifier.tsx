@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
+import type { MediaResult } from "@/lib/media/types";
 
 interface ImageMagnifierProps {
   src: string;
+  media?: MediaResult;
   alt: string;
   className?: string;
   imgClassName?: string;
@@ -17,6 +19,7 @@ interface ImageMagnifierProps {
 
 export default function ImageMagnifier({
   src,
+  media,
   alt,
   className = "",
   imgClassName = "object-cover",
@@ -68,6 +71,7 @@ export default function ImageMagnifier({
     >
       <Image
         src={src}
+        media={media}
         alt={alt}
         fill
         className={imgClassName}

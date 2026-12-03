@@ -1,4 +1,6 @@
 "use client";
+import { adminFetch } from "@/lib/admin-auth-client";
+
 
 import { useState, useEffect } from "react";
 import {
@@ -23,7 +25,7 @@ import GoogleMapsLinkInput from "@/components/admin/GoogleMapsLinkInput";
 
 async function deleteFileFromR2(key: string): Promise<void> {
   try {
-    await fetch("/api/r2/delete", {
+    await adminFetch("/api/r2/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key }),

@@ -1,4 +1,6 @@
 "use client";
+import { adminFetch } from "@/lib/admin-auth-client";
+
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -27,7 +29,7 @@ async function uploadFileToR2(
   formData.append("file", file);
   formData.append("folder", folder);
 
-  const response = await fetch("/api/r2/upload", {
+  const response = await adminFetch("/api/r2/upload", {
     method: "POST",
     body: formData,
   });
@@ -38,7 +40,7 @@ async function uploadFileToR2(
 
 async function deleteFileFromR2(key: string): Promise<boolean> {
   try {
-    const response = await fetch("/api/r2/delete", {
+    const response = await adminFetch("/api/r2/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key }),

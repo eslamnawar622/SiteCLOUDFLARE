@@ -1,3 +1,4 @@
+import { adminFetch } from "@/lib/admin-auth-client";
 // ============================================
 // ☁️ Cloudinary Upload & Delete
 // ============================================
@@ -75,7 +76,7 @@ export async function deleteFromCloudinary(
 
     console.log("🗑️ جاري حذف:", publicId, "| حساب:", account);
 
-    const response = await fetch("/api/cloudinary/delete", {
+    const response = await adminFetch("/api/cloudinary/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ publicId, account, resourceType }),

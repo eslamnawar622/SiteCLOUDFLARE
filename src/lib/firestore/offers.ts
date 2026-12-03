@@ -1,4 +1,10 @@
+import { assertExpectedContent, sanitizeContent } from "@/lib/content-revision";
+import { encodePreparedFields, readPreparedMedia } from "@/lib/prepared-media-storage";
+import type { PreparedMedia } from "@/lib/media-upload-client";
+
 import {
+  runTransaction,
+  limit,
   collection,
   getDocs,
   getDoc,
@@ -37,6 +43,8 @@ function mapDocToOffer(docSnap: QueryDocumentSnapshot<DocumentData>): Offer {
     id: docSnap.id,
     title: data.title,
     description: data.description,
+    imageMedia: readPreparedMedia(data, 'imageMedia') || undefined,
+    videoMedia: readPreparedMedia(data, 'videoMedia') || undefined,
     imageUrl: data.imageUrl || undefined,
     imageKey: data.imageKey || undefined,
     videoUrl: data.videoUrl || undefined,
@@ -80,10 +88,16 @@ function mapDocToOffer(docSnap: QueryDocumentSnapshot<DocumentData>): Offer {
 // ============================================
 
 export async function getCurrentOffer(): Promise<Offer | null> {
-  const q = query(OFFERS_COLLECTION, where("status", "==", "current"));
+  const q = query(OFFERS_COLLECTION, where("status", "==", "current"), limit(1));
   const snapshot = await getDocs(q);
-  if (snapshot.empty) return null;
-  return mapDocToOffer(snapshot.docs[0]);
+  const visible = snapshot.docs.find(document => !document.data().isDeleted);
+  return visible ? mapDocToOffer(visible) : null;
+}
+
+async function getUniqueCurrentOffer(): Promise<Offer | null> {
+  const snapshot = await getDocs(query(OFFERS_COLLECTION, where("status", "==", "current"), limit(2)));
+  if (snapshot.docs.length > 1) throw new Error("يوجد أكثر من عرض حالي. يلزم مراجعة الحالة قبل النشر.");
+  return snapshot.empty ? null : mapDocToOffer(snapshot.docs[0]);
 }
 
 export async function getArchivedOffers(): Promise<Offer[]> {
@@ -93,7 +107,7 @@ export async function getArchivedOffers(): Promise<Offer[]> {
     orderBy("startDate", "desc")
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map(mapDocToOffer);
+  return snapshot.docs.filter(document => !document.data().isDeleted).map(mapDocToOffer);
 }
 
 // ============================================
@@ -103,9 +117,10 @@ export async function getArchivedOffers(): Promise<Offer[]> {
 export function subscribeToCurrentOffer(
   callback: (offer: Offer | null) => void
 ) {
-  const q = query(OFFERS_COLLECTION, where("status", "==", "current"));
+  const q = query(OFFERS_COLLECTION, where("status", "==", "current"), limit(1));
   return onSnapshot(q, (snapshot) => {
-    callback(snapshot.empty ? null : mapDocToOffer(snapshot.docs[0]));
+    const visible = snapshot.docs.find(document => !document.data().isDeleted);
+    callback(visible ? mapDocToOffer(visible) : null);
   });
 }
 
@@ -118,7 +133,7 @@ export function subscribeToArchivedOffers(
     orderBy("startDate", "desc")
   );
   return onSnapshot(q, (snapshot) => {
-    callback(snapshot.docs.map(mapDocToOffer));
+    callback(snapshot.docs.filter(document => !document.data().isDeleted).map(mapDocToOffer));
   });
 }
 
@@ -127,9 +142,11 @@ export function subscribeToArchivedOffers(
 // ============================================
 
 export interface OfferInput {
-  [key: string]: string | number | boolean | undefined | null;
+  [key: string]: string | number | boolean | PreparedMedia | undefined | null;
   title: string;
   description: string;
+  imageMedia?: PreparedMedia | null;
+  videoMedia?: PreparedMedia | null;
   badgeText?: string;
   badgePositionMobile?: string;
   badgePositionDesktop?: string;
@@ -157,7 +174,7 @@ export interface OfferInput {
 
 export async function addCurrentOffer(data: OfferInput): Promise<string> {
   const docRef = await addDoc(OFFERS_COLLECTION, {
-    ...removeUndefined(data),
+    ...sanitizeContent(encodePreparedFields(removeUndefined(data), ['imageMedia', 'videoMedia'])),
     status: "current",
     startDate: serverTimestamp(),
   });
@@ -166,7 +183,7 @@ export async function addCurrentOffer(data: OfferInput): Promise<string> {
 
 export async function addArchivedOffer(data: OfferInput): Promise<string> {
   const docRef = await addDoc(OFFERS_COLLECTION, {
-    ...removeUndefined(data),
+    ...sanitizeContent(encodePreparedFields(removeUndefined(data), ['imageMedia', 'videoMedia'])),
     status: "archived",
     startDate: serverTimestamp(),
   });
@@ -174,28 +191,99 @@ export async function addArchivedOffer(data: OfferInput): Promise<string> {
 }
 
 export async function archiveOffer(offerId: string): Promise<void> {
-  await updateDoc(doc(db, "offers", offerId), {
-    status: "archived",
-    endDate: serverTimestamp(),
+  const reference = doc(db, "offers", offerId);
+  const pointer = doc(db, "settings", "currentOfferPublication");
+  await runTransaction(db, async transaction => {
+    const lock = await transaction.get(pointer);
+    const snapshot = await transaction.get(reference);
+    if (!snapshot.exists()) throw new Error("العرض لم يعد موجودًا");
+    transaction.update(reference, {status: "archived", endDate: Timestamp.now()});
+    if ((lock.exists() && lock.data().offerId === offerId) || (!lock.exists() && snapshot.data().status === 'current')) {
+      transaction.set(pointer, {offerId: null, revision: (lock.exists() && Number.isSafeInteger(lock.data().revision) ? lock.data().revision : 0) + 1});
+    }
   });
 }
 
-export async function setOfferAsCurrent(offerId: string): Promise<void> {
-  await updateDoc(doc(db, "offers", offerId), {
-    status: "current",
-    endDate: deleteField(),
+export async function setOfferAsCurrent(offerId: string, expectedCurrent?: Offer | null): Promise<void> {
+  const actualCurrent = await getUniqueCurrentOffer();
+  const baseline = expectedCurrent === undefined ? actualCurrent : expectedCurrent;
+  assertExpectedContent(actualCurrent ? offerContent(actualCurrent) : null, baseline ? offerContent(baseline) : null);
+  const pointer = doc(db, "settings", "currentOfferPublication");
+  const reference = doc(db, "offers", offerId);
+  await runTransaction(db, async transaction => {
+    const lock = await transaction.get(pointer);
+    if (lock.exists() && (lock.data().offerId ?? null) !== (baseline?.id ?? null)) throw new Error("العرض الحالي اتغير. حدّث الصفحة قبل الاستعادة.");
+    const target = await transaction.get(reference);
+    if (!target.exists() || target.data().isDeleted) throw new Error("العرض المراد استعادته لم يعد موجودًا");
+    const previous = baseline && baseline.id !== offerId ? doc(db, "offers", baseline.id) : null;
+    if (previous && baseline) {
+      const current = await transaction.get(previous);
+      if (!current.exists() || current.data().status !== 'current') throw new Error("العرض الحالي اتغير. حدّث الصفحة.");
+      assertExpectedContent(offerContent(mappedSnapshot(current)), offerContent(baseline));
+    }
+    if (previous) transaction.update(previous, {status: 'archived', endDate: Timestamp.now()});
+    transaction.update(reference, {status: 'current', endDate: deleteField()});
+    transaction.set(pointer, {offerId, revision: (lock.exists() && Number.isSafeInteger(lock.data().revision) ? lock.data().revision : 0) + 1});
   });
 }
 
-export async function updateOffer(
-  offerId: string,
-  data: Partial<OfferInput>
-): Promise<void> {
-  await updateDoc(doc(db, "offers", offerId), removeUndefined(data));
+function offerContent(offer: Offer) {
+  const {stats: _stats, ...content} = offer;
+  void _stats;
+  return content;
+}
+function mappedSnapshot(snapshot: {id: string; data: () => DocumentData | undefined}): Offer {
+  return mapDocToOffer({id: snapshot.id, data: () => snapshot.data()!} as QueryDocumentSnapshot<DocumentData>);
+}
+export async function updateOffer(offerId: string, data: Partial<OfferInput>, expectedBase?: Offer): Promise<void> {
+  const reference = doc(db, "offers", offerId);
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(reference);
+    if (!snapshot.exists() || snapshot.data().isDeleted) throw new Error("العرض لم يعد موجودًا. حدّث الصفحة قبل الحفظ.");
+    if (!expectedBase && Object.keys(data).some(key => ["title", "description", "imageUrl", "imageKey", "videoUrl", "videoKey", "imageMedia", "videoMedia", "posterUrlDesktop", "posterUrlMobile"].includes(key))) throw new Error("نسخة العرض الأصلية غير متاحة. حدّث الصفحة قبل الحفظ.");
+    assertExpectedContent(offerContent(mappedSnapshot(snapshot)), expectedBase ? offerContent(expectedBase) : undefined);
+    transaction.update(reference, sanitizeContent(encodePreparedFields(removeUndefined(data), ['imageMedia', 'videoMedia'])));
+  });
+}
+
+/** Archive and publish atomically; a pointer serializes concurrent first saves.
+ * Existing deny-write rules remain a release prerequisite. */
+export async function replaceCurrentOffer(data: OfferInput, expectedCurrent: Offer | null): Promise<string> {
+  const actualCurrent = await getUniqueCurrentOffer();
+  assertExpectedContent(actualCurrent ? offerContent(actualCurrent) : null, expectedCurrent ? offerContent(expectedCurrent) : null);
+  const pointer = doc(db, "settings", "currentOfferPublication");
+  const next = doc(OFFERS_COLLECTION);
+  await runTransaction(db, async transaction => {
+    const lock = await transaction.get(pointer);
+    if (lock.exists() && (lock.data().offerId ?? null) !== (expectedCurrent?.id ?? null)) {
+      throw new Error("العرض الحالي اتغير من جلسة تانية. حدّث الصفحة قبل النشر.");
+    }
+    const previous = expectedCurrent ? doc(db, "offers", expectedCurrent.id) : null;
+    if (previous && expectedCurrent) {
+      const snapshot = await transaction.get(previous);
+      if (!snapshot.exists() || snapshot.data().status !== 'current') throw new Error("العرض الحالي اتغير. حدّث الصفحة.");
+      assertExpectedContent(offerContent(mappedSnapshot(snapshot)), offerContent(expectedCurrent));
+    }
+    const now = Timestamp.now();
+    if (previous) transaction.update(previous, {status: "archived", endDate: now});
+    transaction.set(next, sanitizeContent({...encodePreparedFields(removeUndefined(data), ['imageMedia', 'videoMedia']), status: "current", startDate: now}));
+    transaction.set(pointer, {offerId: next.id, revision: (lock.exists() && Number.isSafeInteger(lock.data().revision) ? lock.data().revision : 0) + 1});
+  });
+  return next.id;
 }
 
 export async function deleteOffer(offerId: string): Promise<void> {
-  await deleteDoc(doc(db, "offers", offerId));
+  const reference = doc(db, "offers", offerId);
+  const pointer = doc(db, "settings", "currentOfferPublication");
+  await runTransaction(db, async transaction => {
+    const lock = await transaction.get(pointer);
+    const snapshot = await transaction.get(reference);
+    if (!snapshot.exists()) return;
+    transaction.update(reference, {isDeleted: true, status: 'archived', deletedAt: Timestamp.now(), endDate: Timestamp.now()});
+    if ((lock.exists() && lock.data().offerId === offerId) || (!lock.exists() && snapshot.data().status === 'current')) {
+      transaction.set(pointer, {offerId: null, revision: (lock.exists() && Number.isSafeInteger(lock.data().revision) ? lock.data().revision : 0) + 1});
+    }
+  });
 }
 
 // ============================================

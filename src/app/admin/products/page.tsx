@@ -1,4 +1,7 @@
 "use client";
+import { useMediaUploader, useMediaDraft, type PreparedMedia } from "@/lib/media-upload-client";
+import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/MediaUploadProgress";
+
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
@@ -13,7 +16,7 @@ import { Product } from "@/types/product";
 import ProductsGrid from "@/components/home/ProductsGrid";
 import ImagePositionEditor from "@/components/admin/ImagePositionEditor";
 
-type GalleryImage = { url: string; key: string };
+type GalleryImage = { url: string; key: string; media?: PreparedMedia };
 
 const emptyForm = {
   slug: "",
@@ -35,11 +38,24 @@ export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expectedBase, setExpectedBase] = useState<Product | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
   const [mainImageIndex, setMainImageIndex] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const mediaUploader = useMediaUploader(`products:${editingId || "new"}`, "product", media => {
+    setGallery(previous => previous.some(image => image.url === media.url) ? previous : [...previous, {url: media.url, key: media.key, media}]);
+    setMainImageIndex(previous => previous === null ? 0 : previous);
+  });
+
+  const draftSession = useMediaDraft("products:editor", {editingId, form, gallery, mainImageIndex, expectedBase}, draft => {
+    if (!draft || typeof draft !== "object" || !draft.form || !Array.isArray(draft.gallery)) return;
+    setEditingId(typeof draft.editingId === "string" ? draft.editingId : null);
+    setExpectedBase(draft.expectedBase);
+    setForm(draft.form); setGallery(draft.gallery);
+    setMainImageIndex(typeof draft.mainImageIndex === "number" ? draft.mainImageIndex : null);
+  }, !loading, draft => draft.editingId ? products.find(item => item.id === draft.editingId) || {missing: true} : null);
 
   // ─── عنوان سكشن المنتجات في الصفحة الرئيسية ───
   const [sectionLabel, setSectionLabel] = useState("تشكيلتنا المميزة");
@@ -92,10 +108,13 @@ export default function AdminProductsPage() {
   }
 
   function resetForm() {
+    draftSession.begin({editingId: null, form: emptyForm, gallery: [], mainImageIndex: null, expectedBase: null});
+    setExpectedBase(null);
     setForm(emptyForm);
     setGallery([]);
     setMainImageIndex(null);
     setEditingId(null);
+    mediaUploader.clear();
   }
 
   function generateSlug() {
@@ -113,54 +132,22 @@ export default function AdminProductsPage() {
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
+    const input = e.currentTarget;
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files)) {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const res = await fetch("/api/r2/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!res.ok) throw new Error("فشل رفع الصورة");
-
-        const data = await res.json();
-        setGallery((prev) => {
-          const updated = [...prev, { url: data.url, key: data.key }];
-          if (mainImageIndex === null && updated.length === 1) {
-            setMainImageIndex(0);
-          }
-          return updated;
-        });
+      for (const file of files) {
+        const result = await mediaUploader.upload(file);
+        if (!result) break;
       }
-    } catch (err) {
-      console.error(err);
-      alert("حصل خطأ أثناء رفع إحدى الصور");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+    } finally {setUploading(false); input.value = "";}
   }
 
   async function handleDeleteImage(index: number) {
-    const img = gallery[index];
     if (!confirm("متأكد من حذف الصورة دي؟")) return;
 
-    try {
-      await fetch("/api/r2/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: img.key }),
-      });
-    } catch (err) {
-      console.error("فشل حذف الصورة من R2", err);
-    }
-
+    // Remove the draft reference only; retained originals and published media stay available.
     setGallery((prev) => prev.filter((_, i) => i !== index));
 
     if (mainImageIndex === index) {
@@ -189,8 +176,9 @@ export default function AdminProductsPage() {
   }
 
   function startEdit(product: Product) {
-    setEditingId(product.id);
-    setForm({
+    mediaUploader.clear();
+    setEditingId(product.id); setExpectedBase(product);
+    const nextForm = {
       slug: product.slug,
       name: product.name,
       category: product.category,
@@ -204,15 +192,18 @@ export default function AdminProductsPage() {
       imagePositionX: product.imagePositionX ?? 50,
       imagePositionY: product.imagePositionY ?? 50,
       imageZoom: product.imageZoom ?? 1,
-    });
+    };
+    setForm(nextForm);
 
     const images: GalleryImage[] = product.gallery.map((url, i) => ({
       url,
       key: product.galleryKeys?.[i] || "",
+      media: product.galleryMedia?.find(media => media.url === url),
     }));
     setGallery(images);
     const mainIdx = images.findIndex((img) => img.url === product.mainImage);
     setMainImageIndex(mainIdx >= 0 ? mainIdx : images.length > 0 ? 0 : null);
+    draftSession.begin({editingId: product.id, form: nextForm, gallery: images, mainImageIndex: mainIdx >= 0 ? mainIdx : images.length > 0 ? 0 : null, expectedBase: product});
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -220,19 +211,7 @@ export default function AdminProductsPage() {
   async function handleDeleteProduct(product: Product) {
     if (!confirm(`متأكد من حذف منتج "${product.name}"؟`)) return;
 
-    for (const key of product.galleryKeys || []) {
-      if (!key) continue;
-      try {
-        await fetch("/api/r2/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key }),
-        });
-      } catch (err) {
-        console.error("فشل حذف صورة من R2", err);
-      }
-    }
-
+    // Catalog removal does not erase stored originals or shared delivery files.
     await deleteProduct(product.id);
     if (editingId === product.id) resetForm();
     loadProducts();
@@ -240,6 +219,7 @@ export default function AdminProductsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mediaUploader.busy || draftSession.available) return;
 
     if (!form.slug || !form.name) {
       alert("لازم تدخل الاسم والـ slug على الأقل");
@@ -263,6 +243,7 @@ export default function AdminProductsPage() {
         mainImage: gallery[mainImageIndex].url,
         gallery: gallery.map((g) => g.url),
         galleryKeys: gallery.map((g) => g.key),
+        galleryMedia: gallery.flatMap(image => image.media ? [image.media] : []),
         imageFit: form.imageFit,
         imagePositionX: form.imagePositionX,
         imagePositionY: form.imagePositionY,
@@ -277,7 +258,8 @@ export default function AdminProductsPage() {
       }
 
       if (editingId) {
-        await updateProduct(editingId, payload);
+        if (!expectedBase || expectedBase.id !== editingId) throw new Error("بيانات النسخة الحالية مش كاملة. حدّث الصفحة وافتح العنصر من جديد قبل الحفظ.");
+        await updateProduct(editingId, payload, expectedBase);
       } else {
         await addProduct(payload);
       }
@@ -286,7 +268,7 @@ export default function AdminProductsPage() {
       loadProducts();
     } catch (err) {
       console.error(err);
-      alert("حصل خطأ أثناء الحفظ");
+      alert(err instanceof Error ? err.message : "حصل خطأ أثناء الحفظ");
     } finally {
       setSaving(false);
     }
@@ -328,6 +310,7 @@ export default function AdminProductsPage() {
       <h1 className="text-2xl font-bold text-text-primary">
         {editingId ? "تعديل منتج" : "إضافة منتج جديد"}
       </h1>
+      <MediaDraftRecovery draft={draftSession} />
 
       {/* ═══════════════════════════════════════
           🏷️ عنوان سكشن المنتجات في الصفحة الرئيسية
@@ -535,12 +518,10 @@ export default function AdminProductsPage() {
             accept="image/*"
             multiple
             onChange={handleUpload}
-            disabled={uploading}
+            disabled={uploading || mediaUploader.busy || draftSession.available}
             className="block text-sm"
           />
-          {uploading && (
-            <p className="text-sm text-primary mt-2">جاري رفع الصور...</p>
-          )}
+          <MediaUploadProgress kind="image" uploader={mediaUploader} />
 
           {gallery.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4">
@@ -748,7 +729,7 @@ export default function AdminProductsPage() {
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={saving || uploading}
+            disabled={saving || uploading || mediaUploader.busy || draftSession.available}
             className="bg-primary text-white px-6 py-2 rounded-lg font-medium hover:bg-primary-dark disabled:opacity-50"
           >
             {saving ? "جاري الحفظ..." : editingId ? "حفظ التعديلات" : "إضافة المنتج"}

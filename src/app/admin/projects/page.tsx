@@ -1,4 +1,7 @@
 "use client";
+import { useMediaUploader, useMediaDraft, type PreparedMedia } from "@/lib/media-upload-client";
+import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/MediaUploadProgress";
+
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
@@ -12,7 +15,7 @@ import { getSettings, updateSettings } from "@/lib/firestore/settings";
 import { Project } from "@/types/project";
 import ProjectsGrid from "@/components/home/ProjectsGrid";
 
-type GalleryImage = { url: string; key: string };
+type GalleryImage = { url: string; key: string; media?: PreparedMedia };
 
 const emptyForm = {
   slug: "",
@@ -32,11 +35,24 @@ export default function AdminProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expectedBase, setExpectedBase] = useState<Project | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
   const [mainImageIndex, setMainImageIndex] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const mediaUploader = useMediaUploader(`projects:${editingId || "new"}`, "project", media => {
+    setGallery(previous => previous.some(image => image.url === media.url) ? previous : [...previous, {url: media.url, key: media.key, media}]);
+    setMainImageIndex(previous => previous === null ? 0 : previous);
+  });
+
+  const draftSession = useMediaDraft("projects:editor", {editingId, form, gallery, mainImageIndex, expectedBase}, draft => {
+    if (!draft || typeof draft !== "object" || !draft.form || !Array.isArray(draft.gallery)) return;
+    setEditingId(typeof draft.editingId === "string" ? draft.editingId : null);
+    setExpectedBase(draft.expectedBase);
+    setForm(draft.form); setGallery(draft.gallery);
+    setMainImageIndex(typeof draft.mainImageIndex === "number" ? draft.mainImageIndex : null);
+  }, !loading, draft => draft.editingId ? projects.find(item => item.id === draft.editingId) || {missing: true} : null);
 
   // ─── عنوان سكشن المشاريع في الصفحة الرئيسية ───
   const [sectionLabel, setSectionLabel] = useState("أعمالنا");
@@ -89,10 +105,13 @@ export default function AdminProjectsPage() {
   }
 
   function resetForm() {
+    draftSession.begin({editingId: null, form: emptyForm, gallery: [], mainImageIndex: null, expectedBase: null});
+    setExpectedBase(null);
     setForm(emptyForm);
     setGallery([]);
     setMainImageIndex(null);
     setEditingId(null);
+    mediaUploader.clear();
   }
 
   function generateSlug() {
@@ -110,54 +129,22 @@ export default function AdminProjectsPage() {
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
+    const input = e.currentTarget;
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files)) {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const res = await fetch("/api/r2/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!res.ok) throw new Error("فشل رفع الصورة");
-
-        const data = await res.json();
-        setGallery((prev) => {
-          const updated = [...prev, { url: data.url, key: data.key }];
-          if (mainImageIndex === null && updated.length === 1) {
-            setMainImageIndex(0);
-          }
-          return updated;
-        });
+      for (const file of files) {
+        const result = await mediaUploader.upload(file);
+        if (!result) break;
       }
-    } catch (err) {
-      console.error(err);
-      alert("حصل خطأ أثناء رفع إحدى الصور");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+    } finally {setUploading(false); input.value = "";}
   }
 
   async function handleDeleteImage(index: number) {
-    const img = gallery[index];
     if (!confirm("متأكد من حذف الصورة دي؟")) return;
 
-    try {
-      await fetch("/api/r2/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: img.key }),
-      });
-    } catch (err) {
-      console.error("فشل حذف الصورة من R2", err);
-    }
-
+    // Remove the draft reference only; retained originals and published media stay available.
     setGallery((prev) => prev.filter((_, i) => i !== index));
 
     if (mainImageIndex === index) {
@@ -168,8 +155,9 @@ export default function AdminProjectsPage() {
   }
 
   function startEdit(project: Project) {
-    setEditingId(project.id);
-    setForm({
+    mediaUploader.clear();
+    setEditingId(project.id); setExpectedBase(project);
+    const nextForm = {
       slug: project.slug,
       title: project.title,
       location: project.location,
@@ -181,15 +169,18 @@ export default function AdminProjectsPage() {
       featured: project.featured,
       cardWidth: project.cardWidth ?? "",
       cardHeight: project.cardHeight ?? "",
-    });
+    };
+    setForm(nextForm);
 
     const images: GalleryImage[] = project.gallery.map((url, i) => ({
       url,
       key: project.galleryKeys?.[i] || "",
+      media: project.galleryMedia?.find(media => media.url === url),
     }));
     setGallery(images);
     const mainIdx = images.findIndex((img) => img.url === project.mainImage);
     setMainImageIndex(mainIdx >= 0 ? mainIdx : images.length > 0 ? 0 : null);
+    draftSession.begin({editingId: project.id, form: nextForm, gallery: images, mainImageIndex: mainIdx >= 0 ? mainIdx : images.length > 0 ? 0 : null, expectedBase: project});
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -197,19 +188,7 @@ export default function AdminProjectsPage() {
   async function handleDeleteProject(project: Project) {
     if (!confirm(`متأكد من حذف مشروع "${project.title}"؟`)) return;
 
-    for (const key of project.galleryKeys || []) {
-      if (!key) continue;
-      try {
-        await fetch("/api/r2/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key }),
-        });
-      } catch (err) {
-        console.error("فشل حذف صورة من R2", err);
-      }
-    }
-
+    // Catalog removal does not erase stored originals or shared delivery files.
     await deleteProject(project.id);
     if (editingId === project.id) resetForm();
     loadProjects();
@@ -217,6 +196,7 @@ export default function AdminProjectsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mediaUploader.busy || draftSession.available) return;
 
     if (!form.slug || !form.title) {
       alert("لازم تدخل العنوان والـ slug على الأقل");
@@ -242,6 +222,7 @@ export default function AdminProjectsPage() {
         mainImage: gallery[mainImageIndex].url,
         gallery: gallery.map((g) => g.url),
         galleryKeys: gallery.map((g) => g.key),
+        galleryMedia: gallery.flatMap(image => image.media ? [image.media] : []),
       };
 
       if (form.cardWidth) {
@@ -252,7 +233,8 @@ export default function AdminProjectsPage() {
       }
 
       if (editingId) {
-        await updateProject(editingId, payload);
+        if (!expectedBase || expectedBase.id !== editingId) throw new Error("بيانات النسخة الحالية مش كاملة. حدّث الصفحة وافتح العنصر من جديد قبل الحفظ.");
+        await updateProject(editingId, payload, expectedBase);
       } else {
         await addProject(payload as Omit<Project, "id" | "createdAt">);
       }
@@ -261,7 +243,7 @@ export default function AdminProjectsPage() {
       loadProjects();
     } catch (err) {
       console.error(err);
-      alert("حصل خطأ أثناء الحفظ");
+      alert(err instanceof Error ? err.message : "حصل خطأ أثناء الحفظ");
     } finally {
       setSaving(false);
     }
@@ -295,6 +277,7 @@ export default function AdminProjectsPage() {
       <h1 className="text-2xl font-bold text-text-primary">
         {editingId ? "تعديل مشروع" : "إضافة مشروع جديد"}
       </h1>
+      <MediaDraftRecovery draft={draftSession} />
 
       {/* ═══════════════════════════════════════
           🏷️ عنوان سكشن المشاريع في الصفحة الرئيسية
@@ -527,12 +510,10 @@ export default function AdminProjectsPage() {
             accept="image/*"
             multiple
             onChange={handleUpload}
-            disabled={uploading}
+            disabled={uploading || mediaUploader.busy || draftSession.available}
             className="block text-sm"
           />
-          {uploading && (
-            <p className="text-sm text-primary mt-2">جاري رفع الصور...</p>
-          )}
+          <MediaUploadProgress kind="image" uploader={mediaUploader} />
 
           {gallery.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-4">
@@ -651,7 +632,7 @@ export default function AdminProjectsPage() {
         <div className="flex gap-3">
           <button
             type="submit"
-            disabled={saving || uploading}
+            disabled={saving || uploading || mediaUploader.busy || draftSession.available}
             className="bg-primary text-white px-6 py-2 rounded-lg font-medium hover:bg-primary-dark disabled:opacity-50"
           >
             {saving ? "جاري الحفظ..." : editingId ? "حفظ التعديلات" : "إضافة المشروع"}

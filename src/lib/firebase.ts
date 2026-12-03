@@ -13,7 +13,7 @@ const firebaseConfig = {
 };
 
 // لو فيه تطبيق متفعل قبل كده، استخدمه بدل ما تعمل واحد جديد
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 // الاتصال بقاعدة البيانات
 export const db = getFirestore(app);

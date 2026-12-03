@@ -1,10 +1,14 @@
 "use client";
+import { useMediaUploader, useMediaDraft, type PreparedMedia } from "@/lib/media-upload-client";
+import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/MediaUploadProgress";
+
 
 import { useState, useEffect, useRef } from "react";
 import {
+  type OfferInput,
   subscribeToCurrentOffer,
   subscribeToArchivedOffers,
-  addCurrentOffer,
+  replaceCurrentOffer,
   addArchivedOffer,
   archiveOffer,
   setOfferAsCurrent,
@@ -17,38 +21,6 @@ import { Offer, OfferStats, BadgePosition, BadgeOrientation } from "@/types/offe
 // ============================================
 // 🔧 دوال R2
 // ============================================
-
-async function uploadFileToR2(
-  file: File,
-  folder: string
-): Promise<{ url: string; key: string }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("folder", folder);
-
-  const response = await fetch("/api/r2/upload", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error("فشل رفع الملف");
-  return response.json();
-}
-
-async function deleteFileFromR2(key: string): Promise<boolean> {
-  try {
-    const response = await fetch("/api/r2/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    const data = await response.json();
-    return data.success === true;
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
-}
 
 function confirmByTyping(message: string): boolean {
   const input = prompt(
@@ -142,6 +114,7 @@ function LinkField({ label, url }: { label: string; url: string }) {
 // ============================================
 
 interface PendingVideo {
+  file: File;
   videoUrl: string;
   publicId: string;
   duration: number;
@@ -149,8 +122,6 @@ interface PendingVideo {
   fileExt: string;
 }
 
-const OFFER_VIDEO_ACCOUNT = "account1";
-const OFFER_VIDEO_FOLDER = "عروض/العروض-الحالية";
 
 // ============================================
 // 🏷️ مكان الشريط الأزرق (badge) — شبكة 3×3
@@ -440,22 +411,25 @@ export default function AdminOffersPage() {
 
   // ============ فورم إضافة/تعديل العرض الحالي ============
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [expectedBase, setExpectedBase] = useState<Offer | null>(null);
+  const initialBaseLoaded = useRef(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [badgeText, setBadgeText] = useState("عرض حالي");
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // ─── فيديو العرض: نفس آلية hero-video (رفع مؤقت → اختيار فريمين → اعتماد) ───
+  const [videoMedia, setVideoMedia] = useState<PreparedMedia | null>(null);
+  const [imageMedia, setImageMedia] = useState<PreparedMedia | null>(null);
+  const [archiveMedia, setArchiveMedia] = useState<PreparedMedia | null>(null);
+  const [manualFrames, setManualFrames] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [videoKey, setVideoKey] = useState("");
   const [posterUrlDesktop, setPosterUrlDesktop] = useState("");
   const [posterKeyDesktop, setPosterKeyDesktop] = useState("");
   const [posterUrlMobile, setPosterUrlMobile] = useState("");
   const [posterKeyMobile, setPosterKeyMobile] = useState("");
-  const [uploadingVideoTemp, setUploadingVideoTemp] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [finalizingVideo, setFinalizingVideo] = useState(false);
   const [pendingVideo, setPendingVideo] = useState<PendingVideo | null>(null);
   // ✅ فريمين منفصلين — واحد للابتوب وواحد للموبايل، كل واحد بيتقص حسب أبعاد عرضه الفعلية
@@ -493,16 +467,53 @@ export default function AdminOffersPage() {
   const [archDisplayDate, setArchDisplayDate] = useState("");
   const [archCardHeight, setArchCardHeight] = useState(224);
   const [archCardCols, setArchCardCols] = useState(3);
-  const [archImageFile, setArchImageFile] = useState<File | null>(null);
   const [archImagePreview, setArchImagePreview] = useState<string | null>(null);
   const [savingArchive, setSavingArchive] = useState(false);
 
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const imageUploader = useMediaUploader(`offers:${editingId || "new"}:image`, "offer", media => {
+    setImageMedia(media); setImagePreview(media.url);
+  });
+  const archiveUploader = useMediaUploader("offers:archive:image", "offer", media => {
+    setArchiveMedia(media); setArchImagePreview(media.url);
+  });
+  const videoUploader = useMediaUploader(`offers:${editingId || "new"}:video`, "offer", media => {
+    setVideoMedia(media); setVideoUrl(media.url); setVideoKey(media.key);
+    setPosterUrlDesktop(media.posterUrlDesktop || ""); setPosterKeyDesktop(media.posterKeyDesktop || "");
+    setPosterUrlMobile(media.posterUrlMobile || ""); setPosterKeyMobile(media.posterKeyMobile || "");
+    setPendingVideo(null);
+  });
+  const offerDraftValue = {editingId, title, description, badgeText, imageMedia, videoMedia, videoUrl, videoKey,
+    posterUrlDesktop, posterKeyDesktop, posterUrlMobile, posterKeyMobile, currentMobileHeight, currentDesktopHeight, currentDesktopWidth,
+    badgePositionMobile, badgePositionDesktop, badgeOrientationMobile, badgeOrientationDesktop, badgeSizeMobile, badgeSizeDesktop, expectedBase};
+  const draftSession = useMediaDraft("offers:editor", offerDraftValue, draft => {
+    if (!draft || typeof draft !== "object" || typeof draft.title !== "string") return;
+    setExpectedBase(draft.expectedBase);
+    setEditingId(draft.editingId); setTitle(draft.title); setDescription(draft.description); setBadgeText(draft.badgeText);
+    setImageMedia(draft.imageMedia); setImagePreview(draft.imageMedia?.url || null);
+    setVideoMedia(draft.videoMedia); setVideoUrl(draft.videoUrl); setVideoKey(draft.videoKey);
+    setPosterUrlDesktop(draft.posterUrlDesktop); setPosterKeyDesktop(draft.posterKeyDesktop);
+    setPosterUrlMobile(draft.posterUrlMobile); setPosterKeyMobile(draft.posterKeyMobile);
+    setCurrentMobileHeight(draft.currentMobileHeight); setCurrentDesktopHeight(draft.currentDesktopHeight); setCurrentDesktopWidth(draft.currentDesktopWidth);
+    setBadgePositionMobile(draft.badgePositionMobile); setBadgePositionDesktop(draft.badgePositionDesktop);
+    setBadgeOrientationMobile(draft.badgeOrientationMobile); setBadgeOrientationDesktop(draft.badgeOrientationDesktop);
+    setBadgeSizeMobile(draft.badgeSizeMobile); setBadgeSizeDesktop(draft.badgeSizeDesktop);
+  }, !loading, draft => draft.editingId ? [currentOffer, ...archivedOffers].find(item => item?.id === draft.editingId) || {missing: true} : currentOffer);
+  const archiveDraftValue = {archTitle, archDescription, archDisplayDate, archCardHeight, archCardCols, archiveMedia};
+  const archiveDraftSession = useMediaDraft("offers:archive", archiveDraftValue, draft => {
+    if (!draft || typeof draft.archTitle !== "string") return;
+    setArchTitle(draft.archTitle); setArchDescription(draft.archDescription); setArchDisplayDate(draft.archDisplayDate);
+    setArchCardHeight(draft.archCardHeight); setArchCardCols(draft.archCardCols);
+    setArchiveMedia(draft.archiveMedia); setArchImagePreview(draft.archiveMedia?.url || null);
+  });
+  useEffect(() => () => {if (pendingVideo?.videoUrl.startsWith("blob:")) URL.revokeObjectURL(pendingVideo.videoUrl);}, [pendingVideo?.videoUrl]);
+
   useEffect(() => {
     const unsubCurrent = subscribeToCurrentOffer((offer) => {
       setCurrentOffer(offer);
+      if (!initialBaseLoaded.current) {initialBaseLoaded.current = true; setExpectedBase(offer);}
       setLoading(false);
     });
     const unsubArchived = subscribeToArchivedOffers(setArchivedOffers);
@@ -511,6 +522,12 @@ export default function AdminOffersPage() {
       unsubArchived();
     };
   }, []);
+
+  useEffect(() => {
+    if (!loading && !editingId && !draftSession.dirty && !draftSession.available && expectedBase !== currentOffer) {
+      draftSession.begin({...offerDraftValue, expectedBase: currentOffer}); setExpectedBase(currentOffer);
+    }
+  }, [loading, editingId, currentOffer, expectedBase, draftSession.dirty, draftSession.available]);
 
   // ✅ تحميل إعدادات عنوان سكشن العروض
   useEffect(() => {
@@ -545,11 +562,17 @@ export default function AdminOffersPage() {
   }
 
   function resetForm() {
+    draftSession.begin({...offerDraftValue, editingId: null, expectedBase: currentOffer, title: "", description: "", badgeText: "عرض حالي",
+      imageMedia: null, videoMedia: null, videoUrl: "", videoKey: "", posterUrlDesktop: "", posterKeyDesktop: "", posterUrlMobile: "", posterKeyMobile: "",
+      currentMobileHeight: 256, currentDesktopHeight: 400, currentDesktopWidth: 50, badgePositionMobile: "middle-right", badgePositionDesktop: "middle-right",
+      badgeOrientationMobile: "vertical", badgeOrientationDesktop: "vertical", badgeSizeMobile: 100, badgeSizeDesktop: 100});
+    setExpectedBase(currentOffer);
+    imageUploader.clear(); videoUploader.clear();
+    setImageMedia(null); setVideoMedia(null);
     setEditingId(null);
     setTitle("");
     setDescription("");
     setBadgeText("عرض حالي");
-    setImageFile(null);
     setImagePreview(null);
     setVideoUrl("");
     setVideoKey("");
@@ -560,7 +583,6 @@ export default function AdminOffersPage() {
     setPendingVideo(null);
     setDesktopFrame(0);
     setMobileFrame(0);
-    setUploadProgress(0);
     setCurrentMobileHeight(256);
     setCurrentDesktopHeight(400);
     setCurrentDesktopWidth(50);
@@ -573,21 +595,31 @@ export default function AdminOffersPage() {
   }
 
   function resetArchiveForm() {
+    archiveDraftSession.begin({archTitle: "", archDescription: "", archDisplayDate: "", archCardHeight: 224, archCardCols: 3, archiveMedia: null});
+    archiveUploader.clear(); setArchiveMedia(null);
     setArchTitle("");
     setArchDescription("");
     setArchDisplayDate("");
     setArchCardHeight(224);
     setArchCardCols(3);
-    setArchImageFile(null);
     setArchImagePreview(null);
   }
 
   function startEdit(offer: Offer) {
+    draftSession.begin({editingId: offer.id, expectedBase: offer, title: offer.title, description: offer.description, badgeText: offer.badgeText || "عرض حالي",
+      imageMedia: offer.imageMedia || null, videoMedia: offer.videoMedia || null, videoUrl: offer.videoUrl || "", videoKey: offer.videoKey || "",
+      posterUrlDesktop: offer.posterUrlDesktop || "", posterKeyDesktop: offer.posterKeyDesktop || "", posterUrlMobile: offer.posterUrlMobile || "", posterKeyMobile: offer.posterKeyMobile || "",
+      currentMobileHeight: offer.currentMobileHeight || 256, currentDesktopHeight: offer.currentDesktopHeight || 400, currentDesktopWidth: offer.currentDesktopWidth || 50,
+      badgePositionMobile: offer.badgePositionMobile || "middle-right", badgePositionDesktop: offer.badgePositionDesktop || "middle-right",
+      badgeOrientationMobile: offer.badgeOrientationMobile || "vertical", badgeOrientationDesktop: offer.badgeOrientationDesktop || "vertical",
+      badgeSizeMobile: offer.badgeSizeMobile || 100, badgeSizeDesktop: offer.badgeSizeDesktop || 100});
+    setExpectedBase(offer);
+    imageUploader.clear(); videoUploader.clear();
+    setImageMedia(offer.imageMedia || null); setVideoMedia(offer.videoMedia || null);
     setEditingId(offer.id);
     setTitle(offer.title);
     setDescription(offer.description);
     setBadgeText(offer.badgeText || "عرض حالي");
-    setImageFile(null);
     setImagePreview(null);
     setVideoUrl(offer.videoUrl || "");
     setVideoKey(offer.videoKey || "");
@@ -598,7 +630,6 @@ export default function AdminOffersPage() {
     setPendingVideo(null);
     setDesktopFrame(0);
     setMobileFrame(0);
-    setUploadProgress(0);
     setCurrentMobileHeight(offer.currentMobileHeight || 256);
     setCurrentDesktopHeight(offer.currentDesktopHeight || 400);
     setCurrentDesktopWidth(offer.currentDesktopWidth || 50);
@@ -610,10 +641,16 @@ export default function AdminOffersPage() {
     setBadgeSizeDesktop(offer.badgeSizeDesktop || 100);
   }
 
-  function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] || null;
-    setImageFile(file);
-    setImagePreview(file ? URL.createObjectURL(file) : null);
+  async function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget; const file = input.files?.[0];
+    if (!file) return;
+    await imageUploader.upload(file); input.value = "";
+  }
+
+  async function handleArchImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget; const file = input.files?.[0];
+    if (!file) return;
+    await archiveUploader.upload(file); input.value = "";
   }
 
   // ═══════════════════════════════════════════
@@ -621,87 +658,15 @@ export default function AdminOffersPage() {
   // (بنتخطى سيرفر Vercel هنا عشان حد الـ 4.5MB بتاعه على الـ Serverless Functions،
   // وفيديوهات الواتساب وغيرها بتكون أكبر من كده بكتير)
   // ═══════════════════════════════════════════
-  function uploadTempWithProgress(
-    file: File,
-    accountId: string,
-    onProgress: (percent: number) => void
-  ): Promise<{ videoUrl: string; publicId: string; duration: number; accountId: string }> {
-    return new Promise((resolve, reject) => {
-      const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_HERO_CLOUD_NAME!;
-      const uploadPreset =
-        process.env.NEXT_PUBLIC_CLOUDINARY_HERO_UPLOAD_PRESET!;
-
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("upload_preset", uploadPreset);
-      formData.append("folder", "temp_offers");
-
-      const xhr = new XMLHttpRequest();
-      xhr.open(
-        "POST",
-        `https://api.cloudinary.com/v1_1/${cloudName}/video/upload`
-      );
-
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          const percent = Math.round((event.loaded / event.total) * 100);
-          onProgress(percent);
-        }
-      };
-
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const data = JSON.parse(xhr.responseText);
-            resolve({
-              videoUrl: data.secure_url,
-              publicId: data.public_id,
-              duration: data.duration || 0,
-              accountId,
-            });
-          } catch {
-            reject(new Error("فشل قراءة رد Cloudinary"));
-          }
-        } else {
-          reject(new Error("فشل الرفع المؤقت"));
-        }
-      };
-
-      xhr.onerror = () => reject(new Error("فشل الاتصال بـ Cloudinary"));
-      xhr.send(formData);
-    });
-  }
-
   async function handleVideoFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget; const file = input.files?.[0];
     if (!file) return;
-
-    setUploadingVideoTemp(true);
-    setUploadProgress(0);
-    try {
-      const data = await uploadTempWithProgress(
-        file,
-        OFFER_VIDEO_ACCOUNT,
-        setUploadProgress
-      );
-
-      setPendingVideo({
-        videoUrl: data.videoUrl,
-        publicId: data.publicId,
-        duration: data.duration || 0,
-        accountId: data.accountId,
-        fileExt: getFileExt(file.name),
-      });
-      setDesktopFrame(0);
-      setMobileFrame(0);
-    } catch (error) {
-      console.error(error);
-      alert("فشل رفع الفيديو، حاول تاني");
-    } finally {
-      setUploadingVideoTemp(false);
-      setUploadProgress(0);
-    }
-    if (videoInputRef.current) videoInputRef.current.value = "";
+    setDesktopFrame(0); setMobileFrame(0);
+    if (manualFrames) {
+      videoUploader.clear();
+      setPendingVideo({file, videoUrl: URL.createObjectURL(file), duration: 0, publicId: "", accountId: "", fileExt: getFileExt(file.name)});
+    } else {await videoUploader.upload(file);}
+    input.value = "";
   }
 
   // ═══════════════════════════════════════════
@@ -727,42 +692,8 @@ export default function AdminOffersPage() {
   async function handleConfirmVideoFrame() {
     if (!pendingVideo) return;
     setFinalizingVideo(true);
-    try {
-      const res = await fetch("/api/offer-video/finalize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          publicId: pendingVideo.publicId,
-          accountId: pendingVideo.accountId,
-          videoUrl: pendingVideo.videoUrl,
-          frameSecondDesktop: desktopFrame,
-          frameSecondMobile: mobileFrame,
-          folder: OFFER_VIDEO_FOLDER,
-          fileExt: pendingVideo.fileExt,
-        }),
-      });
-
-      if (!res.ok) throw new Error("فشل الاعتماد النهائي");
-      const result = await res.json();
-
-      // امسح الفيديو/الصور القديمة من R2 لو كانوا موجودين
-      if (videoKey) await deleteFileFromR2(videoKey);
-      if (posterKeyDesktop) await deleteFileFromR2(posterKeyDesktop);
-      if (posterKeyMobile) await deleteFileFromR2(posterKeyMobile);
-
-      setVideoUrl(result.url);
-      setVideoKey(result.key);
-      setPosterUrlDesktop(result.posterUrlDesktop);
-      setPosterKeyDesktop(result.posterKeyDesktop);
-      setPosterUrlMobile(result.posterUrlMobile);
-      setPosterKeyMobile(result.posterKeyMobile);
-      setPendingVideo(null);
-    } catch (error) {
-      console.error(error);
-      alert("فشل اعتماد الفريمين، حاول تاني");
-    } finally {
-      setFinalizingVideo(false);
-    }
+    try {await videoUploader.upload(pendingVideo.file, {frameSecondDesktop: desktopFrame, frameSecondMobile: mobileFrame});}
+    finally {setFinalizingVideo(false);}
   }
 
   function handleCancelPendingVideo() {
@@ -772,6 +703,7 @@ export default function AdminOffersPage() {
   }
 
   function handleRemoveVideo() {
+    videoUploader.clear(); setVideoMedia(null);
     // بيشيل الفيديو من الفورم بس (الحذف الفعلي من R2 بيحصل وقت الحفظ لو استبدلته،
     // أو تقدر تمسحه وتحفظ عرض بصورة بس)
     setVideoUrl("");
@@ -783,31 +715,23 @@ export default function AdminOffersPage() {
   }
 
   async function handleSaveOffer() {
+    if (draftSession.available || imageUploader.busy || videoUploader.busy || pendingVideo) return;
     if (!title.trim()) {
       alert("اكتب عنوان العرض");
       return;
     }
-    if (!editingId && !imageFile && !videoUrl) {
+    if (!editingId && !imageMedia && !videoUrl) {
       alert("اختار صورة أو فيديو للعرض على الأقل");
       return;
     }
 
     setSaving(true);
     try {
-      let imageUrl: string | undefined;
-      let imageKey: string | undefined;
-
-      if (imageFile) {
-        const uploaded = await uploadFileToR2(
-          imageFile,
-          "عروض/العروض-الحالية"
-        );
-        imageUrl = uploaded.url;
-        imageKey = uploaded.key;
-      }
+      const imageUrl = imageMedia?.url;
+      const imageKey = imageMedia?.key;
 
       if (editingId) {
-        const updateData: Record<string, string | boolean | undefined | number> = {
+        const updateData: Partial<OfferInput> = {
           title: title.trim(),
           description: description.trim(),
           badgeText: badgeText.trim() || "عرض حالي",
@@ -821,33 +745,35 @@ export default function AdminOffersPage() {
           badgeSizeMobile,
           badgeSizeDesktop,
           // ✅ الفيديو والفريمين كانوا خلاص اتعملهم finalize واتحفظوا على R2
-          videoUrl: videoUrl || undefined,
-          videoKey: videoKey || undefined,
-          posterUrlDesktop: posterUrlDesktop || undefined,
-          posterKeyDesktop: posterKeyDesktop || undefined,
-          posterUrlMobile: posterUrlMobile || undefined,
-          posterKeyMobile: posterKeyMobile || undefined,
+          videoUrl: videoUrl || "",
+          videoKey: videoKey || "",
+          posterUrlDesktop: posterUrlDesktop || "",
+          posterKeyDesktop: posterKeyDesktop || "",
+          posterUrlMobile: posterUrlMobile || "",
+          posterKeyMobile: posterKeyMobile || "",
         };
+        updateData.videoMedia = videoMedia;
+        if (imageMedia) updateData.imageMedia = imageMedia;
         if (imageUrl) updateData.imageUrl = imageUrl;
         if (imageKey) updateData.imageKey = imageKey;
 
-        await updateOffer(editingId, updateData);
+        if (!expectedBase || expectedBase.id !== editingId) throw new Error("بيانات النسخة الحالية مش كاملة. حدّث الصفحة وافتح العرض من جديد قبل الحفظ.");
+        await updateOffer(editingId, updateData, expectedBase);
       } else {
-        if (currentOffer) {
-          await archiveOffer(currentOffer.id);
-        }
-        await addCurrentOffer({
+        await replaceCurrentOffer({
           title: title.trim(),
           description: description.trim(),
           badgeText: badgeText.trim() || "عرض حالي",
           imageUrl,
           imageKey,
-          videoUrl: videoUrl || undefined,
-          videoKey: videoKey || undefined,
-          posterUrlDesktop: posterUrlDesktop || undefined,
-          posterKeyDesktop: posterKeyDesktop || undefined,
-          posterUrlMobile: posterUrlMobile || undefined,
-          posterKeyMobile: posterKeyMobile || undefined,
+          imageMedia: imageMedia || undefined,
+          videoMedia: videoMedia || undefined,
+          videoUrl: videoUrl || "",
+          videoKey: videoKey || "",
+          posterUrlDesktop: posterUrlDesktop || "",
+          posterKeyDesktop: posterKeyDesktop || "",
+          posterUrlMobile: posterUrlMobile || "",
+          posterKeyMobile: posterKeyMobile || "",
           currentMobileHeight,
           currentDesktopHeight,
           currentDesktopWidth,
@@ -857,13 +783,13 @@ export default function AdminOffersPage() {
           badgeOrientationDesktop,
           badgeSizeMobile,
           badgeSizeDesktop,
-        });
+        }, expectedBase);
       }
 
       resetForm();
     } catch (error) {
       console.error(error);
-      alert("فشل حفظ العرض");
+      alert(error instanceof Error ? error.message : "فشل حفظ العرض");
     } finally {
       setSaving(false);
     }
@@ -899,14 +825,6 @@ export default function AdminOffersPage() {
 
     setDeletingCurrentId(true);
     try {
-      if (currentOffer.imageKey)
-        await deleteFileFromR2(currentOffer.imageKey);
-      if (currentOffer.videoKey)
-        await deleteFileFromR2(currentOffer.videoKey);
-      if (currentOffer.posterKeyDesktop)
-        await deleteFileFromR2(currentOffer.posterKeyDesktop);
-      if (currentOffer.posterKeyMobile)
-        await deleteFileFromR2(currentOffer.posterKeyMobile);
       await deleteOffer(currentOffer.id);
     } catch (error) {
       console.error(error);
@@ -917,23 +835,22 @@ export default function AdminOffersPage() {
   }
 
   async function handleAddArchivedOffer() {
+    if (archiveDraftSession.available || archiveUploader.busy) return;
     if (!archTitle.trim()) {
       alert("اكتب عنوان العرض");
       return;
     }
-    if (!archImageFile) {
+    if (!archiveMedia) {
       alert("اختار صورة العرض");
       return;
     }
 
     setSavingArchive(true);
     try {
-      const { url: imageUrl, key: imageKey } = await uploadFileToR2(
-        archImageFile,
-        "عروض/العروض-السابقة"
-      );
+      const {url: imageUrl, key: imageKey} = archiveMedia!;
 
       await addArchivedOffer({
+        imageMedia: archiveMedia || undefined,
         title: archTitle.trim(),
         description: archDescription.trim(),
         imageUrl,
@@ -952,14 +869,6 @@ export default function AdminOffersPage() {
     }
   }
 
-  function handleArchImageFileChange(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = e.target.files?.[0] || null;
-    setArchImageFile(file);
-    setArchImagePreview(file ? URL.createObjectURL(file) : null);
-  }
-
   async function handleRestore(offer: Offer) {
     const confirmed = confirm(
       `متأكد إنك عايز ترجّع "${offer.title}" يبقى العرض الحالي؟ لو فيه عرض حالي دلوقتي هيتنقل هو للأرشيف بدله.`
@@ -968,13 +877,10 @@ export default function AdminOffersPage() {
 
     setRestoringId(offer.id);
     try {
-      if (currentOffer) {
-        await archiveOffer(currentOffer.id);
-      }
-      await setOfferAsCurrent(offer.id);
+      await setOfferAsCurrent(offer.id, currentOffer);
     } catch (error) {
       console.error(error);
-      alert("فشل استرجاع العرض");
+      alert(error instanceof Error ? error.message : "فشل استرجاع العرض");
     } finally {
       setRestoringId(null);
     }
@@ -991,10 +897,6 @@ export default function AdminOffersPage() {
 
     setDeletingId(offer.id);
     try {
-      if (offer.imageKey) await deleteFileFromR2(offer.imageKey);
-      if (offer.videoKey) await deleteFileFromR2(offer.videoKey);
-      if (offer.posterKeyDesktop) await deleteFileFromR2(offer.posterKeyDesktop);
-      if (offer.posterKeyMobile) await deleteFileFromR2(offer.posterKeyMobile);
       await deleteOffer(offer.id);
     } catch (error) {
       console.error(error);
@@ -1019,6 +921,8 @@ export default function AdminOffersPage() {
       <h1 className="text-2xl font-bold text-text-primary mb-2">
         إدارة العروض
       </h1>
+      <MediaDraftRecovery draft={draftSession} />
+      <MediaDraftRecovery draft={archiveDraftSession} />
       <p className="text-text-muted text-sm mb-8">
         العرض الجديد بيبقى «العرض الحالي»، والقديم بيتنقل تلقائي للأرشيف
         تحته
@@ -1618,9 +1522,12 @@ export default function AdminOffersPage() {
                   type="file"
                   accept="image/*"
                   onChange={handleImageFileChange}
+                  disabled={imageUploader.busy || draftSession.available}
                   className="w-full text-text-secondary text-sm"
                 />
               </div>
+
+              <MediaUploadProgress kind="image" uploader={imageUploader} />
 
               {imagePreview && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1638,12 +1545,11 @@ export default function AdminOffersPage() {
                   {editingId ? "(اختياري - اتركه زي ما هو لو مش عايز تغيّر)" : "(اختياري بدل الصورة أو معاها)"}
                 </p>
                 <p className="text-[10px] text-text-muted">
-                  بيترفع مؤقتًا على Cloudinary الأول، وتقدر تختار فريم غلاف
-                  منفصل لكل جهاز (لأن القص بيختلف حسب أبعاد العرض اللي
-                  حددتها فوق)، وبعد الاعتماد بينقل الفيديو والصورتين لـ R2
-                  نهائيًا.
+                  ارفع الفيديو عادي. بنجهز تلقائيًا نسخ سريعة للموبايل والكمبيوتر وصور غلاف، والنسخة الحالية بتفضل موجودة لحد ما تحفظ التغيير.
                 </p>
 
+                <label className="flex items-center gap-2 text-sm text-text-primary"><input type="checkbox" checked={manualFrames} disabled={videoUploader.busy} onChange={event => setManualFrames(event.target.checked)} />اختيار صورة الغلاف يدويًا قبل التجهيز (اختياري)</label>
+                <MediaUploadProgress kind="video" uploader={videoUploader} />
                 {/* ─── وضع اختيار الفريمين (فيديو مؤقت جديد) ─── */}
                 {pendingVideo ? (
                   <div className="space-y-4 border border-primary/40 rounded-lg p-3 bg-primary/5">
@@ -1662,6 +1568,7 @@ export default function AdminOffersPage() {
                         <video
                           ref={desktopVideoPreviewRef}
                           src={pendingVideo.videoUrl}
+                          onLoadedMetadata={event => {const duration = event.currentTarget.duration; if (Number.isFinite(duration)) setPendingVideo(previous => previous ? {...previous, duration} : null);}}
                           className="w-full h-full object-cover"
                           muted
                           playsInline
@@ -1695,6 +1602,7 @@ export default function AdminOffersPage() {
                         <video
                           ref={mobileVideoPreviewRef}
                           src={pendingVideo.videoUrl}
+                          onLoadedMetadata={event => {const duration = event.currentTarget.duration; if (Number.isFinite(duration)) setPendingVideo(previous => previous ? {...previous, duration} : null);}}
                           className="w-full h-full object-cover"
                           muted
                           playsInline
@@ -1776,25 +1684,11 @@ export default function AdminOffersPage() {
                       type="file"
                       accept="video/*"
                       onChange={handleVideoFileSelect}
-                      disabled={uploadingVideoTemp}
+                      disabled={videoUploader.busy || finalizingVideo || draftSession.available}
                       className="block w-full text-sm text-text-secondary file:ml-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary file:text-white hover:file:bg-primary-dark file:cursor-pointer cursor-pointer"
                     />
 
-                    {/* ✅ شريط تقدم الرفع المؤقت — نسبة % حية */}
-                    {uploadingVideoTemp && (
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs text-primary">
-                          <span>⏳ جاري الرفع المؤقت على Cloudinary...</span>
-                          <span className="font-bold">{uploadProgress}%</span>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-border overflow-hidden">
-                          <div
-                            className="h-full bg-primary transition-all duration-200 ease-out rounded-full"
-                            style={{ width: `${uploadProgress}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
+
                   </>
                 )}
               </div>
@@ -1802,7 +1696,7 @@ export default function AdminOffersPage() {
               <div className="flex gap-2">
                 <button
                   onClick={handleSaveOffer}
-                  disabled={saving || !title.trim() || !!pendingVideo}
+                  disabled={saving || imageUploader.busy || videoUploader.busy || draftSession.available || !!pendingVideo || !title.trim()}
                   className="flex-1 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white px-6 py-2.5 rounded-full font-medium transition-colors"
                 >
                   {saving
@@ -2120,8 +2014,11 @@ export default function AdminOffersPage() {
                 type="file"
                 accept="image/*"
                 onChange={handleArchImageFileChange}
+                disabled={archiveUploader.busy || archiveDraftSession.available}
                 className="w-full text-text-secondary text-sm"
               />
+
+              <MediaUploadProgress kind="image" uploader={archiveUploader} />
 
               {archImagePreview && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -2135,7 +2032,7 @@ export default function AdminOffersPage() {
               <button
                 onClick={handleAddArchivedOffer}
                 disabled={
-                  savingArchive || !archTitle.trim() || !archImageFile
+                  savingArchive || archiveUploader.busy || archiveDraftSession.available || !archTitle.trim() || !archiveMedia
                 }
                 className="w-full bg-surface hover:bg-border disabled:opacity-50 text-text-primary border border-border px-6 py-2 rounded-full text-sm font-medium transition-colors"
               >

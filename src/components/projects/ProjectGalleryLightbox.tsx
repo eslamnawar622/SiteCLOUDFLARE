@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
+import type { MediaResult } from "@/lib/media/types";
 import { X, ChevronRight, ChevronLeft } from "lucide-react";
 import ImageMagnifier from "./ImageMagnifier";
 
 interface ProjectGalleryLightboxProps {
   mainImage: string;
   gallery: string[];
+  galleryMedia?: MediaResult[];
   title: string;
   badgeText?: string | null;
   magnifierSize?: number;
@@ -17,6 +19,7 @@ interface ProjectGalleryLightboxProps {
 export default function ProjectGalleryLightbox({
   mainImage,
   gallery,
+  galleryMedia,
   title,
   badgeText,
   magnifierSize = 170,
@@ -70,6 +73,7 @@ export default function ProjectGalleryLightbox({
       <div className="relative mb-6">
         <ImageMagnifier
           src={mainImage}
+          media={galleryMedia?.find(media => media.url === mainImage)}
           alt={title}
           className="w-full aspect-[16/9] rounded-2xl"
           sizes="100vw"
@@ -96,6 +100,7 @@ export default function ProjectGalleryLightbox({
               <ImageMagnifier
                 key={index}
                 src={url}
+                media={galleryMedia?.find(media => media.url === url)}
                 alt={`${title} - صورة ${index + 2}`}
                 className="aspect-[4/3] rounded-xl border border-border hover:opacity-90 transition-opacity"
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
@@ -147,6 +152,7 @@ export default function ProjectGalleryLightbox({
           >
             <Image
               src={images[currentIndex]}
+              media={galleryMedia?.find(media => media.url === images[currentIndex])}
               alt={`${title} - صورة ${currentIndex + 1}`}
               fill
               className="object-contain"

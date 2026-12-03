@@ -1,21 +1,11 @@
 "use client";
+import { useMediaUploader, useMediaDraft, mediaVariant, type PreparedMedia } from "@/lib/media-upload-client";
+import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/MediaUploadProgress";
+
 
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { getSettings, updateSettings } from "@/lib/firestore/settings";
-
-const CLOUDINARY_ACCOUNT_OPTIONS = [
-  { label: "Cloudinary 1 (لابتوب)", value: "account1" },
-  { label: "Cloudinary 2 (موبايل)", value: "account2" },
-];
-
-function ChevronDownIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
+import { getSettings, updateSettings, type SettingsData } from "@/lib/firestore/settings";
 
 function CopyIcon() {
   return (
@@ -80,6 +70,7 @@ function LinkField({ label, url }: { label: string; url: string }) {
 }
 
 interface PendingVideo {
+  file: File;
   videoUrl: string;
   publicId: string;
   duration: number;
@@ -88,13 +79,15 @@ interface PendingVideo {
 }
 
 export default function AdminHeroVideoPage() {
+  const [manualFrames, setManualFrames] = useState(false);
+  const [desktopMedia, setDesktopMedia] = useState<PreparedMedia | null>(null);
+  const [mobileMedia, setMobileMedia] = useState<PreparedMedia | null>(null);
+
   // ─── لابتوب ───
   const [heroDesktopVideoUrl, setHeroDesktopVideoUrl] = useState("");
   const [heroDesktopVideoKey, setHeroDesktopVideoKey] = useState("");
   const [heroDesktopPosterUrl, setHeroDesktopPosterUrl] = useState("");
   const [heroDesktopPosterKey, setHeroDesktopPosterKey] = useState("");
-  const [heroDesktopAccount, setHeroDesktopAccount] = useState("account1");
-  const [uploadingDesktopTemp, setUploadingDesktopTemp] = useState(false);
   const [finalizingDesktop, setFinalizingDesktop] = useState(false);
   const [pendingDesktop, setPendingDesktop] = useState<PendingVideo | null>(null);
   const [desktopFrame, setDesktopFrame] = useState(0);
@@ -106,114 +99,91 @@ export default function AdminHeroVideoPage() {
   const [heroMobileVideoKey, setHeroMobileVideoKey] = useState("");
   const [heroMobilePosterUrl, setHeroMobilePosterUrl] = useState("");
   const [heroMobilePosterKey, setHeroMobilePosterKey] = useState("");
-  const [heroMobileAccount, setHeroMobileAccount] = useState("account2");
-  const [uploadingMobileTemp, setUploadingMobileTemp] = useState(false);
   const [finalizingMobile, setFinalizingMobile] = useState(false);
   const [pendingMobile, setPendingMobile] = useState<PendingVideo | null>(null);
   const [mobileFrame, setMobileFrame] = useState(0);
   const mobileInputRef = useRef<HTMLInputElement>(null);
   const mobilePreviewRef = useRef<HTMLVideoElement>(null);
 
+  const [expectedBase, setExpectedBase] = useState<SettingsData | null>(null);
+  const loadedBase = useRef<SettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const desktopUploader = useMediaUploader("hero:desktop", "hero", media => {
+    const variant = mediaVariant(media, "desktop");
+    setDesktopMedia(media); setHeroDesktopVideoUrl(variant.url); setHeroDesktopVideoKey(variant.key);
+    setHeroDesktopPosterUrl(media.posterUrlDesktop || ""); setHeroDesktopPosterKey(media.posterKeyDesktop || "");
+    setPendingDesktop(null);
+  });
+  const mobileUploader = useMediaUploader("hero:mobile", "hero", media => {
+    const variant = mediaVariant(media, "mobile");
+    setMobileMedia(media); setHeroMobileVideoUrl(variant.url); setHeroMobileVideoKey(variant.key);
+    setHeroMobilePosterUrl(media.posterUrlMobile || ""); setHeroMobilePosterKey(media.posterKeyMobile || "");
+    setPendingMobile(null);
+  });
+  useEffect(() => () => {if (pendingDesktop?.videoUrl.startsWith("blob:")) URL.revokeObjectURL(pendingDesktop.videoUrl);}, [pendingDesktop?.videoUrl]);
+  useEffect(() => () => {if (pendingMobile?.videoUrl.startsWith("blob:")) URL.revokeObjectURL(pendingMobile.videoUrl);}, [pendingMobile?.videoUrl]);
 
   useEffect(() => {
     async function load() {
       const data = await getSettings();
+      loadedBase.current = data; setExpectedBase(data);
       if (data) {
+        setDesktopMedia(data.heroDesktopMedia || null); setMobileMedia(data.heroMobileMedia || null);
         setHeroDesktopVideoUrl(data.heroDesktopVideoUrl || "");
         setHeroDesktopVideoKey(data.heroDesktopVideoKey || "");
         setHeroDesktopPosterUrl(data.heroDesktopPosterUrl || "");
         setHeroDesktopPosterKey(data.heroDesktopPosterKey || "");
-        setHeroDesktopAccount(data.heroDesktopAccount || "account1");
 
         setHeroMobileVideoUrl(data.heroMobileVideoUrl || "");
         setHeroMobileVideoKey(data.heroMobileVideoKey || "");
         setHeroMobilePosterUrl(data.heroMobilePosterUrl || "");
         setHeroMobilePosterKey(data.heroMobilePosterKey || "");
-        setHeroMobileAccount(data.heroMobileAccount || "account2");
       }
       setLoading(false);
     }
     load();
   }, []);
 
+  const draftValue = {desktopMedia, mobileMedia, heroDesktopVideoUrl, heroDesktopVideoKey, heroDesktopPosterUrl, heroDesktopPosterKey,
+    heroMobileVideoUrl, heroMobileVideoKey, heroMobilePosterUrl, heroMobilePosterKey, expectedBase};
+  const draftSession = useMediaDraft("hero:editor", draftValue, draft => {
+    if (!draft || typeof draft.heroDesktopVideoUrl !== "string") return;
+    setExpectedBase(draft.expectedBase);
+    setDesktopMedia(draft.desktopMedia); setMobileMedia(draft.mobileMedia);
+    setHeroDesktopVideoUrl(draft.heroDesktopVideoUrl); setHeroDesktopVideoKey(draft.heroDesktopVideoKey);
+    setHeroDesktopPosterUrl(draft.heroDesktopPosterUrl); setHeroDesktopPosterKey(draft.heroDesktopPosterKey);
+    setHeroMobileVideoUrl(draft.heroMobileVideoUrl); setHeroMobileVideoKey(draft.heroMobileVideoKey);
+    setHeroMobilePosterUrl(draft.heroMobilePosterUrl); setHeroMobilePosterKey(draft.heroMobilePosterKey);
+  }, !loading, () => loadedBase.current);
+
   function getFileExt(fileName: string): string {
     const parts = fileName.split(".");
     return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : "mp4";
   }
 
-  async function deleteFromR2(key: string) {
-    if (!key) return;
-    try {
-      await fetch("/api/r2/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key }),
-      });
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
   // ═══════════════════════════════════════════
   // خطوة ١: رفع مؤقت على Cloudinary
   // ═══════════════════════════════════════════
-  async function uploadTemp(
-    file: File,
-    accountId: string,
-    setUploading: (v: boolean) => void
-  ): Promise<PendingVideo | null> {
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("accountId", accountId);
-
-      const res = await fetch("/api/hero-video/upload-temp", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error("فشل الرفع المؤقت");
-      const data = await res.json();
-
-      return {
-        videoUrl: data.videoUrl,
-        publicId: data.publicId,
-        duration: data.duration || 0,
-        accountId: data.accountId,
-        fileExt: getFileExt(file.name),
-      };
-    } catch (error) {
-      console.error(error);
-      alert("فشل رفع الفيديو، حاول تاني");
-      return null;
-    } finally {
-      setUploading(false);
-    }
-  }
-
   async function handleDesktopFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const pending = await uploadTemp(file, heroDesktopAccount, setUploadingDesktopTemp);
-    if (pending) {
-      setPendingDesktop(pending);
-      setDesktopFrame(0);
-    }
-    if (desktopInputRef.current) desktopInputRef.current.value = "";
+    const input = e.currentTarget; const file = input.files?.[0]; if (!file) return;
+    setDesktopFrame(0);
+    if (manualFrames) {
+      desktopUploader.clear();
+      setPendingDesktop({file, videoUrl: URL.createObjectURL(file), duration: 0, publicId: "", accountId: "", fileExt: getFileExt(file.name)});
+    } else {await desktopUploader.upload(file);}
+    input.value = "";
   }
 
   async function handleMobileFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const pending = await uploadTemp(file, heroMobileAccount, setUploadingMobileTemp);
-    if (pending) {
-      setPendingMobile(pending);
-      setMobileFrame(0);
-    }
-    if (mobileInputRef.current) mobileInputRef.current.value = "";
+    const input = e.currentTarget; const file = input.files?.[0]; if (!file) return;
+    setMobileFrame(0);
+    if (manualFrames) {
+      mobileUploader.clear();
+      setPendingMobile({file, videoUrl: URL.createObjectURL(file), duration: 0, publicId: "", accountId: "", fileExt: getFileExt(file.name)});
+    } else {await mobileUploader.upload(file);}
+    input.value = "";
   }
 
   // ═══════════════════════════════════════════
@@ -236,86 +206,18 @@ export default function AdminHeroVideoPage() {
   // ═══════════════════════════════════════════
   // خطوة ٢: اعتماد الفريم → نقل نهائي لـ R2
   // ═══════════════════════════════════════════
-  async function finalizeVideo(
-    pending: PendingVideo,
-    frameSecond: number,
-    folder: string,
-    setFinalizing: (v: boolean) => void
-  ) {
-    setFinalizing(true);
-    try {
-      const res = await fetch("/api/hero-video/finalize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          publicId: pending.publicId,
-          accountId: pending.accountId,
-          videoUrl: pending.videoUrl,
-          frameSecond,
-          folder,
-          fileExt: pending.fileExt,
-        }),
-      });
-
-      if (!res.ok) throw new Error("فشل الاعتماد النهائي");
-      return await res.json();
-    } catch (error) {
-      console.error(error);
-      alert("فشل اعتماد الفريم، حاول تاني");
-      return null;
-    } finally {
-      setFinalizing(false);
-    }
-  }
-
   async function handleConfirmDesktopFrame() {
     if (!pendingDesktop) return;
-    const result = await finalizeVideo(pendingDesktop, desktopFrame, "hero-videos", setFinalizingDesktop);
-    if (!result) return;
-
-    if (heroDesktopVideoKey) await deleteFromR2(heroDesktopVideoKey);
-    if (heroDesktopPosterKey) await deleteFromR2(heroDesktopPosterKey);
-
-    setHeroDesktopVideoUrl(result.url);
-    setHeroDesktopVideoKey(result.key);
-    setHeroDesktopPosterUrl(result.posterUrl);
-    setHeroDesktopPosterKey(result.posterKey);
-
-    await updateSettings({
-      heroDesktopVideoUrl: result.url,
-      heroDesktopVideoKey: result.key,
-      heroDesktopPosterUrl: result.posterUrl,
-      heroDesktopPosterKey: result.posterKey,
-      heroDesktopAccount: pendingDesktop.accountId,
-    });
-
-    setPendingDesktop(null);
-    alert("✅ تم اعتماد الفريم وحفظ فيديو اللاب");
+    setFinalizingDesktop(true);
+    try {await desktopUploader.upload(pendingDesktop.file, {frameSecondDesktop: desktopFrame, frameSecondMobile: desktopFrame});}
+    finally {setFinalizingDesktop(false);}
   }
 
   async function handleConfirmMobileFrame() {
     if (!pendingMobile) return;
-    const result = await finalizeVideo(pendingMobile, mobileFrame, "hero-videos", setFinalizingMobile);
-    if (!result) return;
-
-    if (heroMobileVideoKey) await deleteFromR2(heroMobileVideoKey);
-    if (heroMobilePosterKey) await deleteFromR2(heroMobilePosterKey);
-
-    setHeroMobileVideoUrl(result.url);
-    setHeroMobileVideoKey(result.key);
-    setHeroMobilePosterUrl(result.posterUrl);
-    setHeroMobilePosterKey(result.posterKey);
-
-    await updateSettings({
-      heroMobileVideoUrl: result.url,
-      heroMobileVideoKey: result.key,
-      heroMobilePosterUrl: result.posterUrl,
-      heroMobilePosterKey: result.posterKey,
-      heroMobileAccount: pendingMobile.accountId,
-    });
-
-    setPendingMobile(null);
-    alert("✅ تم اعتماد الفريم وحفظ فيديو الموبايل");
+    setFinalizingMobile(true);
+    try {await mobileUploader.upload(pendingMobile.file, {frameSecondDesktop: mobileFrame, frameSecondMobile: mobileFrame});}
+    finally {setFinalizingMobile(false);}
   }
 
   function handleCancelDesktopPending() {
@@ -333,22 +235,14 @@ export default function AdminHeroVideoPage() {
     if (!heroDesktopVideoUrl) return;
     if (!confirm("متأكد إنك عايز تحذف فيديو اللاب؟")) return;
 
-    if (heroDesktopVideoKey) await deleteFromR2(heroDesktopVideoKey);
-    if (heroDesktopPosterKey) await deleteFromR2(heroDesktopPosterKey);
+    desktopUploader.clear(); setDesktopMedia(null);
 
     setHeroDesktopVideoUrl("");
     setHeroDesktopVideoKey("");
     setHeroDesktopPosterUrl("");
     setHeroDesktopPosterKey("");
 
-    await updateSettings({
-      heroDesktopVideoUrl: "",
-      heroDesktopVideoKey: "",
-      heroDesktopPosterUrl: "",
-      heroDesktopPosterKey: "",
-    });
-
-    alert("✅ تم حذف فيديو اللاب");
+    alert("اتشال الفيديو من المسودة. احفظ التغييرات لتطبيقها على الموقع.");
   }
 
   // ─── حذف فيديو الموبايل ───
@@ -356,39 +250,30 @@ export default function AdminHeroVideoPage() {
     if (!heroMobileVideoUrl) return;
     if (!confirm("متأكد إنك عايز تحذف فيديو الموبايل؟")) return;
 
-    if (heroMobileVideoKey) await deleteFromR2(heroMobileVideoKey);
-    if (heroMobilePosterKey) await deleteFromR2(heroMobilePosterKey);
+    mobileUploader.clear(); setMobileMedia(null);
 
     setHeroMobileVideoUrl("");
     setHeroMobileVideoKey("");
     setHeroMobilePosterUrl("");
     setHeroMobilePosterKey("");
 
-    await updateSettings({
-      heroMobileVideoUrl: "",
-      heroMobileVideoKey: "",
-      heroMobilePosterUrl: "",
-      heroMobilePosterKey: "",
-    });
-
-    alert("✅ تم حذف فيديو الموبايل");
+    alert("اتشال الفيديو من المسودة. احفظ التغييرات لتطبيقها على الموقع.");
   }
 
-  // ─── حفظ اختيار الحساب (لو اتغير من غير رفع فيديو جديد) ───
+  // Publish only ready draft media through the existing Save control.
   async function handleSaveAccounts() {
+    if (draftSession.available || desktopUploader.busy || mobileUploader.busy) return;
     setSaving(true);
     try {
-      await updateSettings({
-        heroDesktopAccount,
-        heroMobileAccount,
-      });
-      alert("✅ تم حفظ اختيار الحسابات");
-    } catch (error) {
-      console.error(error);
-      alert("فشل الحفظ");
-    } finally {
-      setSaving(false);
-    }
+      const saved = await updateSettings({heroDesktopVideoUrl, heroDesktopVideoKey, heroDesktopPosterUrl, heroDesktopPosterKey,
+        heroMobileVideoUrl, heroMobileVideoKey, heroMobilePosterUrl, heroMobilePosterKey,
+        heroDesktopMedia: desktopMedia, heroMobileMedia: mobileMedia}, expectedBase);
+      loadedBase.current = saved; setExpectedBase(saved);
+      draftSession.begin({...draftValue, expectedBase: saved});
+      desktopUploader.clear(); mobileUploader.clear();
+      alert("✅ تم حفظ الفيديوهات والإعدادات");
+    } catch (error) {console.error(error); alert(error instanceof Error ? error.message : "فشل الحفظ. الملفات الجاهزة محفوظة للمحاولة مرة أخرى.");}
+    finally {setSaving(false);}
   }
 
   if (loading) return <p className="text-text-muted p-6">جاري التحميل...</p>;
@@ -398,10 +283,12 @@ export default function AdminHeroVideoPage() {
       <h1 className="text-2xl font-bold text-text-primary mb-2">
         🎬 إدارة فيديو الهيرو
       </h1>
+      <MediaDraftRecovery draft={draftSession} />
       <p className="text-text-muted text-sm mb-8">
-        الفيديو بيترفع مؤقتًا على Cloudinary الأول، وبعدين تقدر تحرك السلايدر وتختار فريم الغلاف بنفسك، وبعد الاعتماد بينقل الفيديو والصورة لـ R2 نهائيًا ويتحذف من Cloudinary.
+        ارفع الفيديو عادي. بنجهز تلقائيًا نسخ سريعة وصور غلاف، والفيديو الحالي بيفضل ظاهر لحد ما تحفظ التغييرات.
       </p>
 
+      <label className="mb-4 flex items-center gap-2 text-sm text-text-primary"><input type="checkbox" checked={manualFrames} disabled={desktopUploader.busy || mobileUploader.busy} onChange={event => setManualFrames(event.target.checked)} />اختيار صورة الغلاف يدويًا قبل التجهيز (اختياري)</label>
       <div className="grid md:grid-cols-2 gap-6">
         {/* ═══════════════ فيديو اللاب/تاب ═══════════════ */}
         <div className="bg-surface-raised border border-border rounded-xl p-6 space-y-4">
@@ -409,28 +296,7 @@ export default function AdminHeroVideoPage() {
             🖥️ فيديو اللاب / التاب (أفقي)
           </h2>
 
-          {/* اختيار حساب Cloudinary */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-text-primary">حساب Cloudinary</label>
-            <div className="relative">
-              <select
-                value={heroDesktopAccount}
-                onChange={(e) => setHeroDesktopAccount(e.target.value)}
-                disabled={!!pendingDesktop}
-                className="w-full px-4 py-2.5 rounded-lg border border-border bg-surface text-text-primary text-sm appearance-none cursor-pointer pr-10 disabled:opacity-50"
-              >
-                {CLOUDINARY_ACCOUNT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted">
-                <ChevronDownIcon />
-              </div>
-            </div>
-          </div>
-
+          <MediaUploadProgress kind="video" uploader={desktopUploader} />
           {/* ─── وضع اختيار الفريم (فيديو مؤقت جديد) ─── */}
           {pendingDesktop ? (
             <div className="space-y-3 border border-primary/40 rounded-lg p-3 bg-primary/5">
@@ -439,6 +305,7 @@ export default function AdminHeroVideoPage() {
                 <video
                   ref={desktopPreviewRef}
                   src={pendingDesktop.videoUrl}
+                  onLoadedMetadata={event => {const duration = event.currentTarget.duration; if (Number.isFinite(duration)) setPendingDesktop(previous => previous ? {...previous, duration} : null);}}
                   className="w-full h-full object-cover"
                   muted
                   playsInline
@@ -518,12 +385,10 @@ export default function AdminHeroVideoPage() {
                   type="file"
                   accept="video/*"
                   onChange={handleDesktopFileSelect}
-                  disabled={uploadingDesktopTemp}
+                  disabled={desktopUploader.busy || finalizingDesktop || draftSession.available}
                   className="block w-full text-sm text-text-secondary file:ml-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary file:text-white hover:file:bg-primary-dark file:cursor-pointer cursor-pointer"
                 />
-                {uploadingDesktopTemp && (
-                  <p className="text-xs text-primary">⏳ جاري الرفع المؤقت على Cloudinary...</p>
-                )}
+
               </div>
 
               {heroDesktopPosterUrl && (
@@ -550,28 +415,7 @@ export default function AdminHeroVideoPage() {
             📱 فيديو الموبايل (عمودي)
           </h2>
 
-          {/* اختيار حساب Cloudinary */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-text-primary">حساب Cloudinary</label>
-            <div className="relative">
-              <select
-                value={heroMobileAccount}
-                onChange={(e) => setHeroMobileAccount(e.target.value)}
-                disabled={!!pendingMobile}
-                className="w-full px-4 py-2.5 rounded-lg border border-border bg-surface text-text-primary text-sm appearance-none cursor-pointer pr-10 disabled:opacity-50"
-              >
-                {CLOUDINARY_ACCOUNT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-muted">
-                <ChevronDownIcon />
-              </div>
-            </div>
-          </div>
-
+          <MediaUploadProgress kind="video" uploader={mobileUploader} />
           {/* ─── وضع اختيار الفريم (فيديو مؤقت جديد) ─── */}
           {pendingMobile ? (
             <div className="space-y-3 border border-primary/40 rounded-lg p-3 bg-primary/5">
@@ -580,6 +424,7 @@ export default function AdminHeroVideoPage() {
                 <video
                   ref={mobilePreviewRef}
                   src={pendingMobile.videoUrl}
+                  onLoadedMetadata={event => {const duration = event.currentTarget.duration; if (Number.isFinite(duration)) setPendingMobile(previous => previous ? {...previous, duration} : null);}}
                   className="w-full h-full object-cover"
                   muted
                   playsInline
@@ -659,12 +504,10 @@ export default function AdminHeroVideoPage() {
                   type="file"
                   accept="video/*"
                   onChange={handleMobileFileSelect}
-                  disabled={uploadingMobileTemp}
+                  disabled={mobileUploader.busy || finalizingMobile || draftSession.available}
                   className="block w-full text-sm text-text-secondary file:ml-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-primary file:text-white hover:file:bg-primary-dark file:cursor-pointer cursor-pointer"
                 />
-                {uploadingMobileTemp && (
-                  <p className="text-xs text-primary">⏳ جاري الرفع المؤقت على Cloudinary...</p>
-                )}
+
               </div>
 
               {heroMobilePosterUrl && (
@@ -689,10 +532,10 @@ export default function AdminHeroVideoPage() {
       <div className="sticky bottom-6 bg-surface-raised border border-border rounded-xl p-4 shadow-lg mt-6">
         <button
           onClick={handleSaveAccounts}
-          disabled={saving || uploadingDesktopTemp || uploadingMobileTemp || !!pendingDesktop || !!pendingMobile}
+          disabled={saving || desktopUploader.busy || mobileUploader.busy || draftSession.available || !!pendingDesktop || !!pendingMobile}
           className="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 text-white py-3 rounded-full font-bold text-lg transition-colors"
         >
-          {saving ? "⏳ جاري الحفظ..." : "💾 حفظ اختيار الحسابات"}
+          {saving ? "⏳ جاري الحفظ..." : "💾 حفظ الفيديوهات والإعدادات"}
         </button>
       </div>
     </div>

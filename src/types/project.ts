@@ -1,3 +1,5 @@
+import type { PreparedMedia } from "@/lib/media-upload-client";
+
 export interface Project {
   id: string;
   slug: string;
@@ -8,6 +10,7 @@ export interface Project {
   description: string;
   shortDescription: string;
   mainImage: string;      // صورة الغلاف (مختارة من الجاليري)
+  galleryMedia?: PreparedMedia[];
   gallery: string[];      // كل صور المشروع
   galleryKeys: string[];  // مفاتيح R2 لكل صورة (عشان نقدر نحذفهم)
   featured: boolean;

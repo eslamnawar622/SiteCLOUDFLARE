@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-auth-server";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = 'edge';
@@ -33,6 +34,8 @@ const ACCOUNTS = {
 type AccountName = keyof typeof ACCOUNTS;
 
 export async function POST(req: NextRequest) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
   try {
     const { publicId, account, resourceType } = await req.json();
 

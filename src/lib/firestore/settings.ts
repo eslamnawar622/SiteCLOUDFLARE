@@ -1,4 +1,9 @@
-import { doc, getDoc, setDoc, onSnapshot } from "firebase/firestore";
+import { assertExpectedContent, sanitizeContent } from "@/lib/content-revision";
+import { decodePreparedFields, encodePreparedFields } from "@/lib/prepared-media-storage";
+import { decodeHeroButtonsFields, encodeHeroButtonsFields } from "@/lib/hero-buttons-storage";
+import type { PreparedMedia } from "@/lib/media-upload-client";
+
+import { doc, getDoc, setDoc, onSnapshot, runTransaction } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export interface HeroButton {
@@ -17,6 +22,9 @@ export interface SettingsData {
   magnifierSize?: number;
   magnifierZoom?: number;
   // 🖼️ اللوجو
+  logoMedia?: PreparedMedia | null;
+  heroDesktopMedia?: PreparedMedia | null;
+  heroMobileMedia?: PreparedMedia | null;
   logoUrl?: string;
   logoKey?: string;
   logoHeight?: number;
@@ -58,25 +66,31 @@ export interface SettingsData {
 }
 
 const SETTINGS_DOC_REF = doc(db, "settings", "appSettings");
+const PREPARED_SETTINGS_FIELDS = ['logoMedia', 'heroDesktopMedia', 'heroMobileMedia'] as const;
+function decodeSettings(data: Record<string, unknown>): SettingsData {
+  return decodeHeroButtonsFields(decodePreparedFields(data, PREPARED_SETTINGS_FIELDS)) as unknown as SettingsData;
+}
 
 export async function getSettings(): Promise<SettingsData | null> {
   const snap = await getDoc(SETTINGS_DOC_REF);
   if (!snap.exists()) return null;
-  return snap.data() as SettingsData;
+  return decodeSettings(snap.data());
 }
 
-export async function updateSettings(data: Partial<SettingsData>): Promise<void> {
-  await setDoc(
-    SETTINGS_DOC_REF,
-    { ...data, updatedAt: Date.now() },
-    { merge: true }
-  );
+export async function updateSettings(data: Partial<SettingsData>, expectedBase?: SettingsData | null): Promise<SettingsData> {
+  return runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(SETTINGS_DOC_REF);
+    assertExpectedContent(snapshot.exists() ? decodeSettings(snapshot.data()) : null, expectedBase);
+    const update = sanitizeContent({ ...encodeHeroButtonsFields(encodePreparedFields(data, PREPARED_SETTINGS_FIELDS)), updatedAt: Date.now() });
+    transaction.set(SETTINGS_DOC_REF, update, { merge: true });
+    return decodeSettings({ ...(snapshot.exists() ? snapshot.data() : {}), ...update });
+  });
 }
 
 export function subscribeToSettings(
   callback: (data: SettingsData | null) => void
 ) {
   return onSnapshot(SETTINGS_DOC_REF, (snap) => {
-    callback(snap.exists() ? (snap.data() as SettingsData) : null);
+    callback(snap.exists() ? decodeSettings(snap.data()) : null);
   });
 }

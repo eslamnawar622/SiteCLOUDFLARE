@@ -1,9 +1,12 @@
+import { requireAdmin } from "@/lib/admin-auth-server";
 import { NextRequest, NextResponse } from "next/server";
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN!;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID!;
 
 export async function POST(req: NextRequest) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
   try {
     const { offerTitle, customerPhone, source } = await req.json();
 

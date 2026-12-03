@@ -1,0 +1,134 @@
+# Website work log
+
+## 2026-12-03 — Dell G15 Linux — Google authentication bootstrap approved
+
+Owner approved enabling Google login and reviewed owner-only content publication for verified IAM owner nawareslam330@gmail.com on existing Firebase project axis-design-studio (35214129698), separate from the employee application. This commit prepares ONLY Google provider configuration with explicit production/local redirect origins. Existing public website source, media and Firestore rules are unchanged. Before setup: project ACTIVE and owner IAM verified, but Auth configuration endpoints return CONFIGURATION_NOT_FOUND/404 and candidate admin sign-in visibly reports missing setup. Expected after applying this exact config: Google provider available; Firestore writes remain denied until separately tested owner rules are released.
+
+Changed paths: firebase.auth.json; docs/WORK_LOG.md. JSON parsing passed and exact known project/email/origins reviewed. No Auth deployment has occurred at preparation time. No credential or token is included. Current media pipeline remains a separate uncommitted candidate and is NOT published by this commit. Release operator must record actual Auth result and independently verify provider/allowed domains before claiming success.
+
+Device authentication was verified against GitHub SSH fingerprint SHA256:MoSgDbQPLBLwZGjJYf7Y+t1xY3SnF793CmasctUelfo (Dell G15 Linux). Auth deployment is the only intended external change; enabling sign-in does not grant CMS write access.
+
+Follow-up: applying 1459e32 returned HTTP400 INVALID_OAUTH_CLIENT_REDIRECT_URI; no successful Auth activation claimed. Narrowed provider bootstrap redirects to the two known HTTPS production URLs. Local authorized domains will be verified separately after provisioning. This removes optional development redirects; CMS access scope is unchanged.
+
+Auth follow-up: source afa1b88 deployed successfully using Firebase CLI15.18.0; independent Admin API read returned Google provider enabled=true and exact authorized domains axis-design-studio.firebaseapp.com, axis-design-studio.web.app, site-cloudflare.vercel.app. No rules/CMS writes changed. Add only documented http://localhost for local owner-flow verification; omit raw 127.0.0.1 from provisioning after previous redirect rejection. Runtime media remains unpublished.
+
+## 2026-12-03 — Dell G15 Linux — Verified owner content-save rule release prepared
+
+Before: every browser CMS write was denied, including the exact owner; actual local section-title Save returned Missing or insufficient permissions. After applying this rules-only source: only verified Google nawareslam330@gmail.com may create/update validated projects/products/offers/appSettings and the private atomic offer pointer. Visitors/other identities, private leads, nested/unlisted writes and all hard deletes remain denied. Public portfolio reads are unchanged. Existing nested render metadata/buttons may remain unchanged; new bounded *MediaJson/heroButtonsJson strings are intentionally opaque to rules and strictly decoded by the separately tested candidate. Rules do not prove R2 processing readiness.
+
+Changed files: firestore.rules; firestore.rollback.rules (exact read-only live baseline); firebase.rules.json; docs/FIRESTORE_OWNER_RULES_REVIEW.md; docs/WORK_LOG.md. Auth configuration unchanged in this scope. Rules SHA256 8e52366cf37bfe6b7bd656c7a0a04a05c597dd0feccf028e393fbd03b0c84ed1. Real emulator18/18PASS including20-image projects/products/fullsettings with8serializedbuttons and negative identities/schema/private-read/write cases; independent read-only review bound to the same hash found no critical scope expansion. Candidate media/codec/helper unit suite85/85PASS; TypeScript PASS. Existing public two-button legacy payload parses compatibly. Actual owner Google login/image upload/ready/reload/explicitRestore/Resume succeeded on the local candidate; no CMS content save yet.
+
+The deployed artifact is rules only, not the media runtime. Candidate source remains in canonical apps/marketing-site, separate from this clean main release checkout. Main source/release outcome must be recorded after deployment, followed by actual owner title Save/reload verification. Vercel media environment, scheduler, full runtime release and performance gates remain pending. No actual rules deployment or content write at preparation time. Device GitHub SSH fingerprint already verified as Dell G15 Linux.
+
+## 2026-12-03 — Dell G15 Linux — Preserve legacy media while saving settings
+
+Actual a37226b rules deployment succeeded (ruleset f29036b7-adca-4417-b392-863c41ba366d; live hash matched8e52366...), but the owner UI section-font Save still returned insufficient permissions. Existing36-field settings with10legacy media roots took the fallback checks past Firestore's1000-expression limit; prior all-prepared test data missed this. New anonymized same-shape regression failed18/19 before correction, then19/19 passed after exact same-field legacy equality is checked first. Updating20/54 fonts and replacing one hero while other roots remain legacy both pass. Root URL/key type/size/path and exact-owner schema permissions are unchanged; foreign/cross-slot legacy reuse remains denied.
+
+Changed paths: firestore.rules; docs/FIRESTORE_OWNER_RULES_REVIEW.md; docs/WORK_LOG.md. Final rules SHA256 b23fdb11ec2c7330760eaf40594b40f84e90ee3623c4fbe38dfe0dc10168c3c8. Independent exact-diff review passed for this same SHA: equality remains tied to the same prior field and existing type/length/path/actor limits are unchanged. Prior85-unit/typecheck/build results remain for unchanged app inputs. This follow-up is rules only; media runtime/Vercel environment/scheduler not deployed. No CMS save success yet; owner20/54 title save and reload will be repeated after this correction.
+
+## 2026-12-03 — Dell G15 Linux — Automatic media candidate prepared
+
+Ordinary owner image/video uploads now use one authenticated signed preparation flow instead of storing a single unoptimized result. The server validates limits/provider source, retains a SHA-verified private R2 original, requests preparation once, and publishes verified responsive images or mobile/desktop videos/posters from public R2. Visitor ready-media delivery uses R2. Previous published media survives preparation failure and replacement. Normal polling/retry does not repeat encoding; ambiguous preparation requires explicit owner confirmation. Provider staging remains retained and consumes Cloudinary storage; no provider cleanup, bulk legacy migration or domain purchase was performed.
+
+Projects/products/offers/hero/logo editors share sequential progress, cancellation fences, job resume and explicit draft restore/discard. Publication compares captured content revisions; offer replacement/archive/restore updates its private pointer transactionally. New media and hero button presentation metadata use bounded JSON storage with strict runtime codecs; rules bound opaque values and exact owner access rather than attesting readiness. Public prepared images use R2 responsive sources; catalogs paginate24items. Legacy media/field readers and the Windows admin authorization work are preserved. Old video preparation endpoints return authenticated410. Scheduler targets only this site, rejects redirects without forwarding its secret, and remains inactive.
+
+Validation: final87/87 media tests PASS including actual-helper publication/CAS, codec/href validation and a cached real-workerd before/after redirect diagnostic; separate real Firestore emulator19/19PASS including the reproduced36-field legacy settings save/mixed-media regression and unauthorized identities/schema/private paths. TypeScript PASS. Production Next webpack build PASS, final build IDjCB2SakEjR_zqlSf0Vc_m. Default cloud build mode is not yet verified by a candidate deployment. Real provider image/video fixtures ready with all verified R2 outputs and video206Range evidence. Actual local owner Google login, image upload→ready, fullreload→explicitRestore/Resume with no duplicate, and section-font Save20/54→fullreload PASS. Independent public REST comparison found only the requested two font sizes and updatedAt changed. Existing two legacy hero buttons parse compatibly. No synthetic project/product/offer was publicly published and no old media was deleted.
+
+Deployment status: auth and reviewed exact-owner Firestore rules are already live through main3e948b5 and predecessors; the media application candidate is NOT yet published. Four Vercel media environment values are privately prepared but not applied; current narrow browser form hides Import.env and the hidden file control could not be clicked. Scheduler cron remains empty and is not deployed. Remaining release gates: full media-save/replace journeys for affected editors, mobile/performance measurements, correct Vercel environment and candidate deployment verification, main integration before production runtime, scheduled caller activation after its target works, and final Floorplan/manual checks. No employee/payroll app files or deployment were changed by this candidate.
+
+Affected relationships verified: Firebase owner identity and original public read scope; Cloudinary source/preparation metadata; private/public R2 copy verification; all four actual Firestore helper codecs/CAS; public media rendering and catalog cursors; scheduler credential redirect boundary. Full mobile/native behavior, provider billing totals across all buckets, custom-domain caching and ten-run performance targets are not verified.
+
+Changed paths (checked against staged diff):
+- AGENTS.md
+- docs/ADMIN_PUBLICATION_GATE.md
+- docs/FIRESTORE_OWNER_RULES_REVIEW.md
+- docs/MEDIA_PERFORMANCE_PROTOCOL.md
+- docs/WORK_LOG.md
+- firebase.json
+- firestore.rules
+- next.config.ts
+- package-lock.json
+- package.json
+- scripts/register-typescript.mjs
+- scripts/run-media-tests.mjs
+- src/app/admin/hero-video/page.tsx
+- src/app/admin/layout.tsx
+- src/app/admin/map/page.tsx
+- src/app/admin/offers/page.tsx
+- src/app/admin/products/page.tsx
+- src/app/admin/projects/page.tsx
+- src/app/admin/service-types/page.tsx
+- src/app/admin/settings/page.tsx
+- src/app/admin/team/page.tsx
+- src/app/api/cloudinary/delete/route.ts
+- src/app/api/hero-video/finalize/route.ts
+- src/app/api/hero-video/upload-temp/route.ts
+- src/app/api/media/jobs/[id]/complete/route.ts
+- src/app/api/media/jobs/[id]/retry/route.ts
+- src/app/api/media/jobs/[id]/route.ts
+- src/app/api/media/reconcile/route.ts
+- src/app/api/media/uploads/route.ts
+- src/app/api/media/webhook/route.ts
+- src/app/api/offer-video/finalize/route.ts
+- src/app/api/offer-video/upload-temp/route.ts
+- src/app/api/r2/delete/route.ts
+- src/app/api/r2/upload/route.ts
+- src/app/api/resolve-map-link/route.ts
+- src/app/api/telegram/route.ts
+- src/app/api/transfer-video/route.ts
+- src/app/products/[slug]/page.tsx
+- src/app/products/page.tsx
+- src/app/projects/[slug]/page.tsx
+- src/app/projects/page.tsx
+- src/components/admin/AdminGate.tsx
+- src/components/admin/GoogleMapsLinkInput.tsx
+- src/components/admin/MapImagesManager.tsx
+- src/components/admin/MediaUploadProgress.tsx
+- src/components/home/HeroVideo.tsx
+- src/components/home/OffersSection.tsx
+- src/components/home/PaginatedCatalog.tsx
+- src/components/home/ProductsGrid.tsx
+- src/components/home/ProjectsGrid.tsx
+- src/components/projects/ImageMagnifier.tsx
+- src/components/projects/ProjectGalleryLightbox.tsx
+- src/components/shared/PreparedImage.tsx
+- src/lib/admin-auth-client.ts
+- src/lib/admin-auth-server.ts
+- src/lib/admin-policy.ts
+- src/lib/admin-sign-in-error.ts
+- src/lib/catalog-page.ts
+- src/lib/cloudinaryUpload.ts
+- src/lib/content-revision.ts
+- src/lib/firebase.ts
+- src/lib/firestore/offers.ts
+- src/lib/firestore/products.ts
+- src/lib/firestore/projects.ts
+- src/lib/firestore/settings.ts
+- src/lib/hero-buttons-storage.ts
+- src/lib/media-upload-client.ts
+- src/lib/media/engine.ts
+- src/lib/media/limits.mjs
+- src/lib/media/processor.ts
+- src/lib/media/reconcile.ts
+- src/lib/media/server.ts
+- src/lib/media/storage.ts
+- src/lib/media/types.ts
+- src/lib/prepared-media-storage.ts
+- src/types/offer.ts
+- src/types/product.ts
+- src/types/project.ts
+- tests/media-backend-input.mjs
+- tests/media-backend-provider-metadata.mjs
+- tests/media-catalog-boundaries.mjs
+- tests/media-client-boundaries.mjs
+- tests/media-content.mjs
+- tests/media-firestore-rules.mjs
+- tests/media-hero-buttons-storage.mjs
+- tests/media-prepared-storage.mjs
+- tests/media-qa-engine.mjs
+- tests/media-qa-publication.mjs
+- tests/media-scheduler.mjs
+- tests/media-sign-in-error.mjs
+- workers/media-reconcile/README.md
+- workers/media-reconcile/index.mjs
+- workers/media-reconcile/wrangler.toml

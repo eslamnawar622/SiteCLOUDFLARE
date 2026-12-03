@@ -1,8 +1,10 @@
-import { getAllProducts } from "@/lib/firestore/products";
-import ProductsGrid from "@/components/home/ProductsGrid";
+import { getProductsPage } from "@/lib/firestore/products";
+import PaginatedCatalog from "@/components/home/PaginatedCatalog";
+
+export const dynamic = "force-dynamic";
 
 export default async function AllProductsPage() {
-  const products = await getAllProducts();
+  const page = await getProductsPage();
 
   return (
     <main className="bg-surface min-h-screen py-16 px-6 md:px-12">
@@ -16,13 +18,7 @@ export default async function AllProductsPage() {
           </p>
         </div>
 
-        {products.length === 0 ? (
-          <div className="text-center py-12 text-text-secondary">
-            لا توجد منتجات لعرضها حالياً
-          </div>
-        ) : (
-          <ProductsGrid products={products} />
-        )}
+        <PaginatedCatalog key="products" kind="products" initialPage={page} />
       </div>
     </main>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { adminFetch } from "@/lib/admin-auth-client";
+
 
 import { useState } from "react";
 
@@ -37,7 +39,7 @@ export default function GoogleMapsLinkInput({ onExtract }: GoogleMapsLinkInputPr
 
       if (!coords) {
         // لينك مختصر — نطلب من السيرفر يفكه
-        const res = await fetch("/api/resolve-map-link", {
+        const res = await adminFetch("/api/resolve-map-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: trimmed }),
