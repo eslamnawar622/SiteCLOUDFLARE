@@ -3,7 +3,7 @@ import type {MediaResult, MediaVariant, VariantRole} from '@/lib/media/types';
 // This codec bounds and validates public presentation metadata. It does not
 // establish processing readiness or authorize a CMS write; those are separate
 // authenticated pipeline and Firestore-rule boundaries.
-const DEFAULT_MEDIA_BASE = 'https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev';
+const DEFAULT_MEDIA_BASE = 'https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev';
 export const PREPARED_MEDIA_ITEM_CHARS = 12_000;
 export const PREPARED_MEDIA_TOTAL_BYTES = 200_000;
 export const PREPARED_MEDIA_GALLERY_COUNT = 20;
