@@ -14,13 +14,24 @@ export default function MapWrapper() {
 
   useEffect(() => {
     if (!slot.current) return;
+    const openFromLink = () => {
+      if (window.location.hash === "#branches-map") setVisible(true);
+    };
+    if (window.location.hash === "#branches-map" || !("IntersectionObserver" in window)) {
+      setVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       setVisible(true);
       observer.disconnect();
     }, { rootMargin: "500px" });
     observer.observe(slot.current);
-    return () => observer.disconnect();
+    window.addEventListener("hashchange", openFromLink);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("hashchange", openFromLink);
+    };
   }, []);
 
   return (
