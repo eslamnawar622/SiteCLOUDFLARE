@@ -81,6 +81,7 @@ function getBadgeShapeClasses(
 
 export default function OffersSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const pendingFrame = useRef<number | null>(null);
   const inViewRef = useRef(false);
   const manualPlayback = useRef(false);
   const [automaticPlayback, setAutomaticPlayback] = useState(true);
@@ -106,9 +107,12 @@ export default function OffersSection() {
   // ⛔ منع عرض القيم الافتراضية قبل ما توصل الإعدادات الحقيقية من فايرستور
   const [headerReady, setHeaderReady] = useState(false);
 
-  const preparedVideoUrl = currentOffer?.videoMedia
-    ? mediaVariant(currentOffer.videoMedia, isDesktop ? "desktop" : "mobile").url
-    : optimizedMediaUrl(currentOffer?.videoUrl);
+  const preparedVideo = currentOffer?.videoMedia
+    ? mediaVariant(currentOffer.videoMedia, isDesktop ? "desktop" : "mobile")
+    : undefined;
+  const preparedVideoUrl = preparedVideo?.url || optimizedMediaUrl(currentOffer?.videoUrl);
+  const portraitVideo = preparedVideo && "width" in preparedVideo && preparedVideo.width > 0
+    && preparedVideo.height > preparedVideo.width ? preparedVideo : undefined;
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & {connection?: EventTarget & {saveData?: boolean}}).connection;
@@ -219,6 +223,29 @@ export default function OffersSection() {
     }
   }
 
+  function cancelPendingFrame(video: HTMLVideoElement) {
+    if (pendingFrame.current === null) return;
+    video.cancelVideoFrameCallback(pendingFrame.current);
+    pendingFrame.current = null;
+  }
+
+  function showPlayingVideo(video: HTMLVideoElement) {
+    cancelPendingFrame(video);
+    if (typeof video.requestVideoFrameCallback !== "function") {
+      setPlaying(true);
+      return;
+    }
+    pendingFrame.current = video.requestVideoFrameCallback(() => {
+      pendingFrame.current = null;
+      setPlaying(!video.paused);
+    });
+  }
+
+  function showVideoCover(video: HTMLVideoElement) {
+    cancelPendingFrame(video);
+    setPlaying(false);
+  }
+
   function handleUseOffer() {
     if (!currentOffer) return;
     trackOfferClick(currentOffer.id, isDesktop).catch(console.error);
@@ -252,8 +279,21 @@ export default function OffersSection() {
   const mediaStyle: React.CSSProperties = isDesktop
     ? { height: `${desktopHeight}px`, width: `${desktopWidth}%` }
     : { height: `${mobileHeight}px`, width: "100%" };
+  if (portraitVideo) {
+    const maxHeight = isDesktop ? desktopHeight : mobileHeight;
+    const maxWidth = isDesktop ? `${desktopWidth}%` : "100%";
+    const fittedWidth = maxHeight * portraitVideo.width / portraitVideo.height;
+    Object.assign(mediaStyle, {
+      width: `min(${maxWidth}, ${fittedWidth}px)`,
+      height: "auto",
+      aspectRatio: `${portraitVideo.width} / ${portraitVideo.height}`,
+      alignSelf: "center",
+    });
+  }
 
-  const textStyle: React.CSSProperties = isDesktop
+  const textStyle: React.CSSProperties = portraitVideo && isDesktop
+    ? { flex: 1 }
+    : isDesktop
     ? { width: `${100 - desktopWidth}%` }
     : { width: "100%" };
 
@@ -274,6 +314,8 @@ export default function OffersSection() {
   const posterUrl = optimizedMediaUrl(isDesktop
     ? currentOffer?.posterUrlDesktop
     : currentOffer?.posterUrlMobile);
+  const videoCover = posterUrl || currentOffer?.imageUrl;
+  const videoFit = portraitVideo ? "object-contain" : "object-cover";
 
   return (
     <section id="offers" className="bg-surface py-16 px-6 md:px-12 relative">
@@ -331,21 +373,26 @@ export default function OffersSection() {
                   <video
                     ref={videoRef}
                     aria-label="فيديو العرض الحالي"
-                    className="w-full h-full object-cover"
+                    className={`block w-full h-full ${videoFit} ${!playing && videoCover ? "opacity-0" : ""}`}
                     src={loadVideo ? preparedVideoUrl : undefined}
-                    poster={posterUrl || currentOffer.imageUrl}
+                    poster={videoCover}
                     preload={loadVideo ? "auto" : "none"}
                     onLoadedData={() => {
                       if (inViewRef.current && !document.hidden) {
                         void videoRef.current?.play().catch(() => {});
                       }
                     }}
-                    onPlaying={() => setPlaying(true)}
-                    onPause={() => setPlaying(false)}
+                    onPlaying={event => showPlayingVideo(event.currentTarget)}
+                    onPause={event => showVideoCover(event.currentTarget)}
+                    onWaiting={event => showVideoCover(event.currentTarget)}
+                    onError={event => showVideoCover(event.currentTarget)}
                     muted={muted}
                     loop
                     playsInline
                   />
+                  {!playing && videoCover && (
+                    <Image src={videoCover} alt="" fill unoptimized className={`pointer-events-none ${videoFit}`} />
+                  )}
                   {!playing && <button type="button" aria-label="تشغيل فيديو العرض" className="absolute inset-0 m-auto h-fit w-fit rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; inViewRef.current = true; setLoadVideo(true); const video = videoRef.current; if (video) {if (!video.currentSrc) video.src = preparedVideoUrl; void video.play().catch(() => {});}}}>تشغيل الفيديو</button>}
                   <button
                     onClick={handleToggleSound}
@@ -420,7 +467,7 @@ export default function OffersSection() {
                 onClick={handleUseOffer}
                 className="self-start bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-full font-medium transition-colors"
               >
-                استفد من العرض
+                راسلنا على واتساب
               </button>
             </div>
           </div>
@@ -462,7 +509,7 @@ export default function OffersSection() {
                   className="bg-surface-raised rounded-xl border border-border overflow-hidden"
                 >
                   <div
-                    className="relative w-full"
+                    className="relative w-full bg-surface"
                     style={{ height: `${offer.cardHeight || 224}px` }}
                   >
                     {offer.imageUrl && (
@@ -474,6 +521,9 @@ export default function OffersSection() {
                         className="object-cover"
                       />
                     )}
+                    <span className="absolute left-0 top-0 rounded-br-xl bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md">
+                      عرض سابق
+                    </span>
                   </div>
                   <div className="p-5">
                     <h4 className="font-semibold text-text-primary mb-1">
