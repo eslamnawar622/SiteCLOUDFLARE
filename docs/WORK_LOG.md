@@ -166,3 +166,5 @@ This follow-up edits only docs/ADMIN_PUBLICATION_GATE.md, docs/MEDIA_PERFORMANCE
 Existing hero and offer videos keep their bundled playback variants and posters when their stored URLs move to the new Cloudflare account. The resolver recognizes both AXIS R2 origins and leaves other hosts and newly uploaded files on their existing delivery paths.
 
 Changed paths: src/lib/optimized-media.ts and docs/WORK_LOG.md. Six targeted resolver checks passed, including Unicode URLs, both origins, and a foreign host. The read-only Firestore migration dry run identified 95 distinct legacy URLs across 12 documents. The candidate contains no Firestore writes or account changes. GitHub authenticated using the registered Dell G15 Linux SSH key.
+
+Preview verification: Vercel served the feature branch with 24 loaded homepage images. The bundled desktop hero advanced playback and the bundled offer advanced playback after navigating to the offers section. Local TypeScript verification and diff checks passed. The old Vercel project was then disconnected from Git and its legacy public URLs blocked with a reversible project-specific firewall rule.
