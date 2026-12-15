@@ -59,8 +59,6 @@ export default function BranchAtlas() {
   return (
     <section className="axis-atlas" ref={root} aria-labelledby="axis-atlas-heading">
       <h2 id="axis-atlas-heading">فروع ومشاريع أكسيس</h2>
-      <p className="atlas-intro">اسحب الخريطة للتنقّل، وكبّر أو صغّر بعجلة الماوس أو بصباعين.</p>
-      <p className="atlas-note" id="axis-atlas-count-note">ألوان مناطق السعودية مبنية على أرقام افتراضية للتوضيح.</p>
       <div className="atlas-frame">
         <nav className="map-toolbar" aria-label="التنقل على الخريطة">
           <div className="trails">
@@ -77,7 +75,7 @@ export default function BranchAtlas() {
           {status === "loading" && <p className="atlas-status" role="status">جاري تحميل الخريطة…</p>}
           {status === "error" && <p className="atlas-status" role="status">تعذّر تحميل الخريطة.</p>}
         </div>
-        <div className="legend" data-atlas="project-legend" role="group" aria-label="دليل ألوان الخريطة" aria-describedby="axis-atlas-count-note" />
+        <div className="legend" data-atlas="project-legend" role="group" aria-label="دليل ألوان الخريطة" />
       </div>
       {status === "partial" && <p className="atlas-credit" role="status">بعض بيانات الخريطة غير متاحة حاليًا.</p>}
       <p className="atlas-credit"><a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geoboundaries.org/countryDownloads">geoBoundaries CC BY 4.0</a></p>
