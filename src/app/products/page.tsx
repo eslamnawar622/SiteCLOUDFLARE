@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { getProductsPage } from "@/lib/firestore/products";
 import PaginatedCatalog from "@/components/home/PaginatedCatalog";
+
+export const metadata: Metadata = {
+  title: "الأثاث والديكور",
+  description: "تصفح منتجات الأثاث والديكور من أكسيس ديزاين ستوديو.",
+  alternates: { canonical: "/products" },
+};
 
 export const dynamic = "force-dynamic";
 

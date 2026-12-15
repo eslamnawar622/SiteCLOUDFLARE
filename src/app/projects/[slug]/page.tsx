@@ -1,17 +1,34 @@
+import type { Metadata } from "next";
+import { cache } from "react";
+import { catalogDetailPath } from "@/lib/site-seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProjectBySlug } from "@/lib/firestore/projects";
 import { getSettings } from "@/lib/firestore/settings";
 import ProjectGalleryLightbox from "@/components/projects/ProjectGalleryLightbox";
 
+const getProject = cache(getProjectBySlug);
+
+type DetailPageProps = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const project = await getProject(slug);
+  if (!project) return { robots: { index: false } };
+
+  return {
+    title: project.title,
+    description: project.shortDescription?.trim() || project.description?.trim() || undefined,
+    alternates: { canonical: catalogDetailPath("projects", project.slug) },
+  };
+}
+
 export default async function ProjectDetailPage({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+}: DetailPageProps) {
   const { slug } = await params;
   const [project, settings] = await Promise.all([
-    getProjectBySlug(slug),
+    getProject(slug),
     getSettings(),
   ]);
 

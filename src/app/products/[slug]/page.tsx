@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { cache } from "react";
+import { catalogDetailPath } from "@/lib/site-seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug } from "@/lib/firestore/products";
@@ -5,14 +8,28 @@ import { getSettings } from "@/lib/firestore/settings";
 import { getProductInquirySettings } from "@/lib/firestore/productInquiry";
 import ProjectGalleryLightbox from "@/components/projects/ProjectGalleryLightbox";
 
+const getProduct = cache(getProductBySlug);
+
+type DetailPageProps = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) return { robots: { index: false } };
+
+  return {
+    title: product.name,
+    description: product.shortDescription?.trim() || product.description?.trim() || undefined,
+    alternates: { canonical: catalogDetailPath("products", product.slug) },
+  };
+}
+
 export default async function ProductDetailPage({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+}: DetailPageProps) {
   const { slug } = await params;
   const [product, settings, inquirySettings] = await Promise.all([
-    getProductBySlug(slug),
+    getProduct(slug),
     getSettings(),
     getProductInquirySettings(),
   ]);

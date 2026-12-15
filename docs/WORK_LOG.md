@@ -168,3 +168,9 @@ Existing hero and offer videos keep their bundled playback variants and posters 
 Changed paths: src/lib/optimized-media.ts and docs/WORK_LOG.md. Six targeted resolver checks passed, including Unicode URLs, both origins, and a foreign host. The read-only Firestore migration dry run identified 95 distinct legacy URLs across 12 documents. The candidate contains no Firestore writes or account changes. GitHub authenticated using the registered Dell G15 Linux SSH key.
 
 Preview verification: Vercel served the feature branch with 24 loaded homepage images. The bundled desktop hero advanced playback and the bundled offer advanced playback after navigating to the offers section. Local TypeScript verification and diff checks passed. The old Vercel project was then disconnected from Git and its legacy public URLs blocked with a reversible project-specific firewall rule.
+
+## 2026-12-15 — Dell G15 Linux — Prepare AXIS search indexing
+
+Public SEO routes previously returned HTTP404. This candidate serves robots.txt with the canonical sitemap and generates sitemap.xml from the current public project and product catalogs. The home, catalogs and detail pages have official-domain canonicals, distinct Arabic titles and descriptions, and the homepage declares the English and Arabic website name. The admin retains its existing noindex response. Search Console ownership independently auto-verified under the new company Google account using the existing DNS record.
+
+Changed paths: docs/WORK_LOG.md, src/app/layout.tsx, src/app/page.tsx, src/app/projects/page.tsx, src/app/projects/[slug]/page.tsx, src/app/products/page.tsx, src/app/products/[slug]/page.tsx, src/app/robots.ts, src/app/sitemap.ts, src/lib/site-seo.ts. TypeScript and diff checks passed. The registered Dell G15 Linux SSH key was verified. This entry prepares the candidate before live sitemap submission.

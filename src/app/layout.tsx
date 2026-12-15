@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site-seo";
 import { Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/shared/Navbar";
@@ -23,8 +24,9 @@ const plexSansArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Axis Design Studio",
-  description: "Axis Design Studio — تصميم داخلي وهندسة معمارية",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Axis Design Studio", template: "%s | Axis Design Studio" },
+  description: "أكسيس ديزاين ستوديو للتصميم المعماري والداخلي وتنفيذ المشاريع وتصنيع الأثاث.",
 };
 
 export default async function RootLayout({

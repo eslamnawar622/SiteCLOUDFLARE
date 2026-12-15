@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { getProjectsPage } from "@/lib/firestore/projects";
 import PaginatedCatalog from "@/components/home/PaginatedCatalog";
+
+export const metadata: Metadata = {
+  title: "مشاريع التصميم المعماري والداخلي",
+  description: "تصفح مشاريع أكسيس ديزاين ستوديو في التصميم المعماري والداخلي.",
+  alternates: { canonical: "/projects" },
+};
 
 export const dynamic = "force-dynamic";
 
