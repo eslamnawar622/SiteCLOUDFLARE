@@ -1,15 +1,25 @@
-// Optimized copies of existing media, keyed by the original CMS URL.
-// A new CMS upload uses its own URL automatically; originals are untouched.
+// Bundled variants remain available after the CMS URLs move to the new R2 account.
+const formerOrigin = "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev";
+const currentOrigin = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev";
 const media: Record<string, string> = {
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/hero-videos/1783537556077_video.mp4": "/media/hero-desktop.d07eb67aba07.mp4",
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/hero-videos/1783537638337_video.mp4": "/media/hero-mobile.36b0bebe3a19.mp4",
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/عروض/العروض-الحالية/1783834240274_video.mp4": "/media/offer.6428aff09051.mp4",
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/hero-videos/posters/1783537573000_poster.jpg": "/media/hero-desktop-poster.eae8be3b747f.jpg",
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/hero-videos/posters/1783537651876_poster.jpg": "/media/hero-mobile-poster.4df0c9a50411.jpg",
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/عروض/العروض-الحالية/posters/1783834244743_poster_desktop.jpg": "/media/offer-desktop-poster.8f6ca32deecc.jpg",
-  "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev/عروض/العروض-الحالية/posters/1783834244829_poster_mobile.jpg": "/media/offer-mobile-poster.54c667c12cc2.jpg"
+  "/hero-videos/1783537556077_video.mp4": "/media/hero-desktop.d07eb67aba07.mp4",
+  "/hero-videos/1783537638337_video.mp4": "/media/hero-mobile.36b0bebe3a19.mp4",
+  "/عروض/العروض-الحالية/1783834240274_video.mp4": "/media/offer.6428aff09051.mp4",
+  "/hero-videos/posters/1783537573000_poster.jpg": "/media/hero-desktop-poster.eae8be3b747f.jpg",
+  "/hero-videos/posters/1783537651876_poster.jpg": "/media/hero-mobile-poster.4df0c9a50411.jpg",
+  "/عروض/العروض-الحالية/posters/1783834244743_poster_desktop.jpg": "/media/offer-desktop-poster.8f6ca32deecc.jpg",
+  "/عروض/العروض-الحالية/posters/1783834244829_poster_mobile.jpg": "/media/offer-mobile-poster.54c667c12cc2.jpg"
 };
 
 export function optimizedMediaUrl(url: string | undefined): string {
-  return url ? media[url] || url : "";
+  if (!url) return "";
+  for (const origin of [formerOrigin, currentOrigin]) {
+    if (!url.startsWith(`${origin}/`)) continue;
+    try {
+      return media[decodeURI(url.slice(origin.length))] || url;
+    } catch {
+      return url;
+    }
+  }
+  return url;
 }
