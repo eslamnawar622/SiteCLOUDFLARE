@@ -10,7 +10,7 @@ export default function Footer({ whatsappNumber }: { whatsappNumber?: string }) 
           <div>
             <h3 className="text-text-on-primary text-xl font-bold mb-4">Axis Design Studio</h3>
             <p className="text-text-muted leading-relaxed">
-              مكتب تصميمات هندسية ومعماري وديكور، نقدم حلول تصميم عصرية واحترافية في مصر والسعودية والإمارات ولبنان.
+              مكتب تصميمات هندسية ومعمارية وديكور، نقدم حلول تصميم عصرية واحترافية.
             </p>
           </div>
 
@@ -28,8 +28,7 @@ export default function Footer({ whatsappNumber }: { whatsappNumber?: string }) 
           <div>
             <h3 className="text-text-on-primary text-lg font-semibold mb-4">تواصل معنا</h3>
             <div className="flex flex-col gap-3 text-text-muted">
-              <span>📍 الإسكندرية، مصر</span>
-              <span dir="ltr" className="text-right">📞 01012840793</span>
+              <span>السعودية، مصر، لبنان، سوريا، الإمارات</span>
               <a
                 href={buildWhatsAppLink(contactNumber)}
                 target="_blank"
