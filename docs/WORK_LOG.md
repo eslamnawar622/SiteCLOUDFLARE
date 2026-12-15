@@ -180,3 +180,11 @@ Changed paths: docs/WORK_LOG.md, src/app/layout.tsx, src/app/page.tsx, src/app/p
 Add a public Arabic services page for interior design, architecture, fit-out and furniture with links to AXIS projects, products and consultation. The homepage and footer lead to the page, and the canonical URL is part of the sitemap. The homepage brand data associates the official site with the existing AXIS logo and the social profiles currently linked by the website. Egypt and Saudi Arabia are already listed as service markets on the site. Search ranking has not been measured for this candidate.
 
 Changed paths: docs/WORK_LOG.md, src/app/page.tsx, src/app/services/page.tsx, src/app/sitemap.ts and src/components/shared/Footer.tsx. GitHub SSH verified as Dell G15 Linux. Pre-release browser verification is pending.
+
+## 2026-12-15 — Dell G15 Linux — Address AXIS recording feedback and header-logo navigation
+
+In the existing Firebase website project, added four engineering-plan consultation options after the original choices. Updated the existing five process steps to keep consultation first, make inspection conditional, then show design, revisions and delivery, with execution dependent on availability. Read back the source records and verified the public page renders both sets of changes. No consultation was submitted. Portfolio replacement, archived offer assets, Behance project selection, product photos and per-branch contact details await source assets or confirmation.
+
+The partner cards now keep the logo zoom on hover without a link-like pointer or highlighted card. The header logo returns other pages to the homepage and scrolls the current homepage to the top, clearing the old section anchor and preserving modified-link behavior.
+
+Changed paths: docs/WORK_LOG.md, src/app/globals.css, src/components/home/ClientsFloatingGrid.tsx, src/components/shared/Navbar.tsx. TypeScript and diff checks passed. GitHub authenticated using the registered Dell G15 Linux SSH key. The web changes require manual preview and live verification.

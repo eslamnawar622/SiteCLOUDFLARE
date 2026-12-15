@@ -36,7 +36,22 @@ export default function Navbar({ initialData }: NavbarProps) {
     <nav className="sticky top-0 z-[9999] backdrop-blur-md bg-surface-raised/80 border-b border-border">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <div className="relative flex items-center justify-between h-20">
-          <Link href="/" className="shrink-0 flex items-center">
+          <Link
+            href="/"
+            className="shrink-0 flex items-center"
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              setMenuOpen(false);
+              if (window.location.pathname !== "/") return;
+
+              event.preventDefault();
+              if (window.location.hash) {
+                window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+              }
+              const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+            }}
+          >
             {logoUrl ? (
               <Image
                 src={logoUrl}

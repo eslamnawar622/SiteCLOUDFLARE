@@ -1006,30 +1006,10 @@ h1, h2, h3, h4, h5, h6 {
   animation-name: float-even;
 }
 
-/* Hover: يوقف الحركة ويطلع تأثير قوي */
 .float-card:hover {
   animation-play-state: paused;
-  transform: translateY(-8px) scale(1.08) !important;
-  border-color: var(--primary) !important;
-  box-shadow: 
-    0 20px 40px rgba(74, 98, 214, 0.2),
-    0 0 0 1px var(--primary-light) !important;
-  background: var(--surface-raised) !important;
 }
 
-/* Glow خفيف من ورا الكارت */
-.float-card:hover::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--primary), transparent);
-  opacity: 0.15;
-  z-index: -1;
-  filter: blur(12px);
-}
-
-/* الصورة جوه الكارت — تكبر شوية لما الماوس يجي */
 .float-card:hover img {
-  transform: scale(1.15) !important;
+  transform: scale(1.15);
 }

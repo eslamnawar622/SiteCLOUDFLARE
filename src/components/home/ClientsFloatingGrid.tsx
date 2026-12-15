@@ -14,13 +14,13 @@ interface ClientsFloatingGridProps {
 
 function ClientCard({ client }: { client: Client }) {
   return (
-    <div className="float-card group relative w-36 h-20 sm:w-44 sm:h-24 flex items-center justify-center px-4 py-3 sm:px-6 sm:py-4 rounded-xl bg-surface-raised border border-border transition-all duration-300 cursor-pointer">
+    <div className="float-card relative w-36 h-20 sm:w-44 sm:h-24 flex items-center justify-center px-4 py-3 sm:px-6 sm:py-4 rounded-xl bg-surface-raised border border-border cursor-default">
       {client.logoUrl ? (
         <Image
           src={client.logoUrl}
           alt={client.name}
           fill
-          className="object-contain p-2 sm:p-3 transition-transform duration-300 group-hover:scale-110"
+          className="object-contain p-2 sm:p-3 transition-transform duration-300"
           sizes="160px"
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = "none";
