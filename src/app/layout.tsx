@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site-seo";
-import { Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
+import "@fontsource/cairo/600.css";
+import "@fontsource/cairo/700.css";
+import "@fontsource/cairo/800.css";
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/ibm-plex-sans-arabic/500.css";
+import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "./globals.css";
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
@@ -8,20 +13,6 @@ import SocialSidebar from "@/components/shared/SocialSidebar";
 import MotionProvider from "@/components/shared/MotionProvider";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { getSettings } from "@/lib/firestore/settings";
-
-// عناوين — خط هندسي حاسم يتماشى مع شكل اللوجو المثلثي
-const cairo = Cairo({
-  variable: "--font-heading",
-  subsets: ["arabic", "latin"],
-  weight: ["600", "700", "800"],
-});
-
-// نصوص أساسية — خط نظيف واضح احترافي بديل عن الـ Arial الافتراضي
-const plexSansArabic = IBM_Plex_Sans_Arabic({
-  variable: "--font-body",
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -42,7 +33,7 @@ export default async function RootLayout({
        lang="ar"
        dir="rtl"
        data-scroll-behavior="smooth"
-       className={`${cairo.variable} ${plexSansArabic.variable} h-full antialiased`}
+       className="h-full antialiased"
        suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
