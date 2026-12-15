@@ -188,3 +188,9 @@ In the existing Firebase website project, added four engineering-plan consultati
 The partner cards now keep the logo zoom on hover without a link-like pointer or highlighted card. The header logo returns other pages to the homepage and scrolls the current homepage to the top, clearing the old section anchor and preserving modified-link behavior.
 
 Changed paths: docs/WORK_LOG.md, src/app/globals.css, src/components/home/ClientsFloatingGrid.tsx, src/components/shared/Navbar.tsx. TypeScript and diff checks passed. GitHub authenticated using the registered Dell G15 Linux SSH key. The web changes require manual preview and live verification.
+
+## 2026-12-15 — Dell G15 Linux — Link the confirmed Alexandria Facebook profile
+
+The owner confirmed that the public Axis Design Studio | Alexandria Facebook page at /Architecture.decoration.design/ belongs to the same AXIS business. Added it to the existing homepage Organization sameAs array alongside the previously listed profiles. This changes website metadata only. The Facebook profile has not been edited and the search ranking effect is unknown.
+
+Changed paths: docs/WORK_LOG.md and src/app/page.tsx. Diff check passed and the registered Dell G15 Linux SSH key was verified. Browser inspection of the preview and official homepage is required to verify the rendered Organization data.

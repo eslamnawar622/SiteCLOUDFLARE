@@ -36,6 +36,7 @@ const siteSchema = {
       url: siteUrl,
       logo: `${siteUrl}/icon.png`,
       sameAs: [
+        "https://www.facebook.com/Architecture.decoration.design/",
         "https://www.behance.net/axisdesignstudio2025",
         "https://www.instagram.com/axis_design_studio1",
         "https://www.facebook.com/profile.php?id=61584180538512",
