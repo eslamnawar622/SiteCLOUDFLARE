@@ -1,3 +1,4 @@
+import { buildWhatsAppLink } from "@/lib/whatsapp";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { catalogDetailPath } from "@/lib/site-seo";
@@ -42,11 +43,7 @@ export default async function ProductDetailPage({
     "{productName}",
     product.name
   );
-  const whatsappUrl =
-    "https://wa.me/" +
-    inquirySettings.whatsappNumber +
-    "?text=" +
-    encodeURIComponent(whatsappMessage);
+  const whatsappUrl = buildWhatsAppLink(inquirySettings.whatsappNumber, whatsappMessage);
 
   return (
     <div className="bg-surface min-h-screen">

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { buildWhatsAppLink, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 
-export default function Footer() {
+export default function Footer({ whatsappNumber }: { whatsappNumber?: string }) {
+  const contactNumber = normalizeWhatsAppNumber(whatsappNumber);
   return (
     <footer className="bg-primary-darker text-text-secondary pt-16 pb-8 px-6 md:px-12">
       <div className="max-w-7xl mx-auto">
@@ -28,6 +30,14 @@ export default function Footer() {
             <div className="flex flex-col gap-3 text-text-muted">
               <span>📍 الإسكندرية، مصر</span>
               <span dir="ltr" className="text-right">📞 01012840793</span>
+              <a
+                href={buildWhatsAppLink(contactNumber)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="self-start rounded-full bg-white/10 px-4 py-2 font-semibold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              >
+                تواصل واتساب <bdi dir="ltr">+{contactNumber}</bdi>
+              </a>
             </div>
           </div>
         </div>

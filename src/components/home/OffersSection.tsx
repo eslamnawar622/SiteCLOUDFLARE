@@ -1,5 +1,7 @@
 "use client";
 
+import { buildWhatsAppLink, defaultWhatsAppNumber } from "@/lib/whatsapp";
+
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import Image from "next/image";
 import {
@@ -91,7 +93,7 @@ export default function OffersSection() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const trackedRef = useRef<Set<string>>(new Set());
 
-  const [whatsappNumber, setWhatsappNumber] = useState("201234567890");
+  const [whatsappNumber, setWhatsappNumber] = useState(defaultWhatsAppNumber);
   const [whatsappMessage, setWhatsappMessage] = useState(
     "مرحباً Axis Design Studio 👋\n\nأنا مهتم بالعرض: *{title}*\n\nممكن التفاصيل؟"
   );
@@ -222,7 +224,7 @@ export default function OffersSection() {
     trackOfferClick(currentOffer.id, isDesktop).catch(console.error);
     const message = whatsappMessage.replace("{title}", currentOffer.title);
     window.open(
-      `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`,
+      buildWhatsAppLink(whatsappNumber, message),
       "_blank"
     );
   }

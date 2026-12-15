@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { siteUrl } from "@/lib/site-seo";
+import { buildWhatsAppLink, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import HeroVideo from "@/components/home/HeroVideo";
 import OffersSection from "@/components/home/OffersSection";
 import ProjectsPreview from "@/components/home/ProjectsPreview";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const siteSchema = {
+const siteSchema = (whatsappNumber?: string) => ({
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -35,6 +36,12 @@ const siteSchema = {
       alternateName: "أكسيس ديزاين ستوديو",
       url: siteUrl,
       logo: `${siteUrl}/icon.png`,
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: `+${normalizeWhatsAppNumber(whatsappNumber)}`,
+        url: buildWhatsAppLink(whatsappNumber),
+      },
       sameAs: [
         "https://www.facebook.com/Architecture.decoration.design/",
         "https://www.behance.net/axisdesignstudio2025",
@@ -43,7 +50,7 @@ const siteSchema = {
       ],
     },
   ],
-};
+});
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +60,7 @@ export default async function Home() {
   return (
     <main>
       <script type="application/ld+json">
-        {JSON.stringify(siteSchema)}
+        {JSON.stringify(siteSchema(settings?.whatsappNumber))}
       </script>
       <HeroVideo initialData={settings} />
       <OffersSection />

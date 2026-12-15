@@ -51,7 +51,7 @@ export default async function RootLayout({
             <Navbar initialData={settings} />
             <SocialSidebar />
             <div className="flex-1">{children}</div>
-            <Footer />
+            <Footer whatsappNumber={settings?.whatsappNumber} />
           </MotionProvider>
         </ThemeProvider>
       </body>

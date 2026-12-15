@@ -194,3 +194,9 @@ Changed paths: docs/WORK_LOG.md, src/app/globals.css, src/components/home/Client
 The owner confirmed that the public Axis Design Studio | Alexandria Facebook page at /Architecture.decoration.design/ belongs to the same AXIS business. Added it to the existing homepage Organization sameAs array alongside the previously listed profiles. This changes website metadata only. The Facebook profile has not been edited and the search ranking effect is unknown.
 
 Changed paths: docs/WORK_LOG.md and src/app/page.tsx. Diff check passed and the registered Dell G15 Linux SSH key was verified. Browser inspection of the preview and official homepage is required to verify the rendered Organization data.
+
+## 2026-12-15 — Dell G15 Linux — Add AXIS Saudi WhatsApp contact
+
+The owner confirmed +966 53 519 6080. Both public appSettings and productInquiry already stored that same number with a leading plus. Normalize both existing WhatsApp flows to digits-only wa.me URLs and keep their pre-filled messages. Add a site-wide footer contact link and an Organization contact point using the existing public settings, with the confirmed Saudi number as fallback.
+
+Changed paths: docs/WORK_LOG.md, src/app/layout.tsx, src/app/page.tsx, src/app/products/[slug]/page.tsx, src/components/home/OffersSection.tsx, src/components/shared/Footer.tsx, src/lib/whatsapp.ts, and src/types/productInquiry.ts. TypeScript, diff checks and URL assertions passed. Registered Dell G15 Linux SSH key verified. No Firebase data mutation or WhatsApp message was sent. Preview verification of the footer, offer and product destinations is pending.
