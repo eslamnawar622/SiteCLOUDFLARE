@@ -1,20 +1,31 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 
-// نطلع الـ dynamic component بره (static declaration)
-const Map = dynamic(() => import("@/components/Map"), {
-  loading: () => (
-    <div className="flex items-center justify-center h-screen w-full bg-surface">
-      <div className="text-center">
-        <p className="text-4xl mb-3 animate-bounce">🗺️</p>
-        <p className="text-lg text-text-secondary">جاري تحميل الخريطة...</p>
-      </div>
-    </div>
-  ),
+const BranchAtlas = dynamic(() => import("@/components/atlas/BranchAtlas"), {
+  loading: () => <div className="min-h-[480px]" aria-hidden="true" />,
   ssr: false,
 });
 
 export default function MapWrapper() {
-  return <Map />;
+  const slot = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!slot.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setVisible(true);
+      observer.disconnect();
+    }, { rootMargin: "500px" });
+    observer.observe(slot.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div id="branches-map" ref={slot} className="scroll-mt-24" style={{ minHeight: visible ? undefined : 480 }}>
+      {visible && <BranchAtlas />}
+    </div>
+  );
 }
