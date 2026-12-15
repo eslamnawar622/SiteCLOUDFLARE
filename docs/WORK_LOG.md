@@ -174,3 +174,9 @@ Preview verification: Vercel served the feature branch with 24 loaded homepage i
 Public SEO routes previously returned HTTP404. This candidate serves robots.txt with the canonical sitemap and generates sitemap.xml from the current public project and product catalogs. The home, catalogs and detail pages have official-domain canonicals, distinct Arabic titles and descriptions, and the homepage declares the English and Arabic website name. The admin retains its existing noindex response. Search Console ownership independently auto-verified under the new company Google account using the existing DNS record.
 
 Changed paths: docs/WORK_LOG.md, src/app/layout.tsx, src/app/page.tsx, src/app/projects/page.tsx, src/app/projects/[slug]/page.tsx, src/app/products/page.tsx, src/app/products/[slug]/page.tsx, src/app/robots.ts, src/app/sitemap.ts, src/lib/site-seo.ts. TypeScript and diff checks passed. The registered Dell G15 Linux SSH key was verified. This entry prepares the candidate before live sitemap submission.
+
+## 2026-12-15 — Dell G15 Linux — Publish a discoverable services page and brand identity
+
+Add a public Arabic services page for interior design, architecture, fit-out and furniture with links to AXIS projects, products and consultation. The homepage and footer lead to the page, and the canonical URL is part of the sitemap. The homepage brand data associates the official site with the existing AXIS logo and the social profiles currently linked by the website. Egypt and Saudi Arabia are already listed as service markets on the site. Search ranking has not been measured for this candidate.
+
+Changed paths: docs/WORK_LOG.md, src/app/page.tsx, src/app/services/page.tsx, src/app/sitemap.ts and src/components/shared/Footer.tsx. GitHub SSH verified as Dell G15 Linux. Pre-release browser verification is pending.

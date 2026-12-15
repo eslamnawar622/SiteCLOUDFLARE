@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { siteUrl } from "@/lib/site-seo";
 import HeroVideo from "@/components/home/HeroVideo";
 import OffersSection from "@/components/home/OffersSection";
@@ -16,12 +17,31 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const websiteSchema = {
+const siteSchema = {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "Axis Design Studio",
-  alternateName: "أكسيس ديزاين ستوديو",
-  url: siteUrl,
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      name: "Axis Design Studio",
+      alternateName: "أكسيس ديزاين ستوديو",
+      url: siteUrl,
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+    {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: "Axis Design Studio",
+      alternateName: "أكسيس ديزاين ستوديو",
+      url: siteUrl,
+      logo: `${siteUrl}/icon.png`,
+      sameAs: [
+        "https://www.behance.net/axisdesignstudio2025",
+        "https://www.instagram.com/axis_design_studio1",
+        "https://www.facebook.com/profile.php?id=61584180538512",
+      ],
+    },
+  ],
 };
 
 export const dynamic = "force-dynamic";
@@ -32,12 +52,17 @@ export default async function Home() {
   return (
     <main>
       <script type="application/ld+json">
-        {JSON.stringify(websiteSchema)}
+        {JSON.stringify(siteSchema)}
       </script>
       <HeroVideo initialData={settings} />
       <OffersSection />
       <ProjectsPreview />
       <ProductsPreview />
+      <div className="bg-surface px-6 py-8 text-center">
+        <Link href="/services" className="font-semibold text-primary underline underline-offset-4">
+          تعرّف على خدمات التصميم والتنفيذ
+        </Link>
+      </div>
       <ClientsSection />
       <TeamSection />
       <ProcessSection />

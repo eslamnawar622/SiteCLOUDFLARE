@@ -16,6 +16,7 @@ export default function Footer() {
             <h3 className="text-text-on-primary text-lg font-semibold mb-4">روابط سريعة</h3>
             <div className="flex flex-col gap-3">
               <Link href="/" className="hover:text-primary transition-colors">الرئيسية</Link>
+              <Link href="/services" className="hover:text-primary transition-colors">الخدمات</Link>
               <Link href="/projects" className="hover:text-primary transition-colors">المشاريع</Link>
               <Link href="/products" className="hover:text-primary transition-colors">المنتجات</Link>
               <Link href="/#consultation" className="hover:text-primary transition-colors">احجز استشارة</Link>
