@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [projects, products] = await Promise.all([getAllProjects(), getAllProducts()]);
-  const paths = new Set(["/", "/services", "/projects", "/products"]);
+  const paths = new Set(["/", "/services", "/saudi-arabia", "/projects", "/products"]);
 
   for (const project of projects) {
     if (project.slug) paths.add(catalogDetailPath("projects", project.slug));

@@ -14,7 +14,8 @@ import MapWrapper from "@/components/MapWrapper";
 import { getSettings } from "@/lib/firestore/settings";
 
 export const metadata: Metadata = {
-  title: { absolute: "Axis Design Studio | تصميم معماري وداخلي وأثاث" },
+  title: { absolute: "Axis Design Studio | تصميم معماري وداخلي في السعودية" },
+  description: "أكسيس ديزاين ستوديو للتصميم الداخلي والمعماري في السعودية والخليج. شاهد أعمالنا في الرياض والطائف وتواصل معنا على واتساب للاستشارة.",
   alternates: { canonical: "/" },
 };
 
@@ -25,7 +26,7 @@ const siteSchema = (whatsappNumber?: string) => ({
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       name: "Axis Design Studio",
-      alternateName: "أكسيس ديزاين ستوديو",
+      alternateName: ["Axis Studio", "أكسيس ديزاين ستوديو"],
       url: siteUrl,
       publisher: { "@id": `${siteUrl}/#organization` },
     },
@@ -33,9 +34,12 @@ const siteSchema = (whatsappNumber?: string) => ({
       "@type": "Organization",
       "@id": `${siteUrl}/#organization`,
       name: "Axis Design Studio",
-      alternateName: "أكسيس ديزاين ستوديو",
+      alternateName: ["Axis Studio", "أكسيس ديزاين ستوديو"],
       url: siteUrl,
       logo: `${siteUrl}/icon.png`,
+      areaServed: ["Saudi Arabia", "United Arab Emirates", "Egypt", "Lebanon", "Syria"].map(name => ({
+        "@type": "Country", name,
+      })),
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",
@@ -66,9 +70,12 @@ export default async function Home() {
       <OffersSection />
       <ProjectsPreview />
       <ProductsPreview />
-      <div className="bg-surface px-6 py-8 text-center">
+      <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 bg-surface px-6 py-8 text-center">
         <Link href="/services" className="font-semibold text-primary underline underline-offset-4">
           تعرّف على خدمات التصميم والتنفيذ
+        </Link>
+        <Link href="/saudi-arabia" className="font-semibold text-primary underline underline-offset-4">
+          خدمات ومشاريع أكسيس في السعودية
         </Link>
       </div>
       <ClientsSection />
