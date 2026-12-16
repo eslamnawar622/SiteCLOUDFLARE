@@ -14,6 +14,7 @@ import MapWrapper from "@/components/MapWrapper";
 import { getSettings } from "@/lib/firestore/settings";
 
 const title = "Axis Design Studio | الموقع الرسمي";
+const mohamedProfile = "https://eg.linkedin.com/in/mohamed-nawar-53b822399";
 const description = "الموقع الرسمي لـ Axis Design Studio، المعروف باسم Axis Studio أو أكسيس ستوديو. تصميم داخلي ومعماري في السعودية والخليج. تصفّح المشاريع واحجز استشارة.";
 const alternateNames = [
   "Axis Studio",
@@ -88,6 +89,14 @@ const siteSchema = (whatsappNumber?: string) => ({
         "https://www.facebook.com/profile.php?id=61584180538512",
       ],
     },
+    {
+      "@type": "Person",
+      "@id": `${siteUrl}/#mohamed-nawar`,
+      name: "Mohamed Nawar",
+      alternateName: "محمد نوار",
+      affiliation: { "@id": `${siteUrl}/#organization` },
+      sameAs: [mohamedProfile],
+    },
   ],
 });
 
@@ -115,6 +124,12 @@ export default async function Home() {
       </div>
       <ClientsSection />
       <TeamSection />
+      <div className="bg-background px-6 py-5 text-center text-sm text-text-secondary">
+        <a href={mohamedProfile} className="font-semibold text-primary underline underline-offset-4">
+          محمد نوار (<bdi lang="en">Mohamed Nawar</bdi>)
+        </a>
+        {" من أكسيس ديزاين ستوديو"}
+      </div>
       <ProcessSection />
       <ConsultationSection />
       <MapWrapper />

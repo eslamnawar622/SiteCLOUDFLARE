@@ -242,3 +242,7 @@ The homepage WebSite and Organization now share one alternate-name list, adding 
 ### 2026-12-16 — Expand homepage aliases to twenty (Dell G15 Linux)
 
 Expanded the homepage alternate-name list in `src/app/page.tsx` from five to twenty distinct spellings and Saudi-qualified variants, used by the existing WebSite and Organization nodes. The canonical and preferred site name remain the official homepage and Axis Design Studio. Source check passed for 20 distinct entries. Preview and live checks are pending.
+
+### 2026-12-16 — Mohamed Nawar and 50 brand search queries (Dell G15 Linux)
+
+The homepage visibly connects Mohamed Nawar (محمد نوار) to Axis Design Studio with his public professional profile, and the homepage schema identifies him as a person affiliated with the organization. `docs/BRAND_SEARCH_QUERIES.md` contains 50 distinct tracking queries and an exact-match case-insensitive filter for Search Console, including the person's name, the provided typo and variants for Saudi Arabia. Existing company aliases remain in their site-name fields. Files: `src/app/page.tsx`, `docs/BRAND_SEARCH_QUERIES.md`, and this log. Local checks confirmed 50 unique terms and that the filter matches them all. Preview and live validation pending.
