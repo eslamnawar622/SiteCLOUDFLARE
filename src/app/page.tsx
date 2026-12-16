@@ -14,7 +14,8 @@ import MapWrapper from "@/components/MapWrapper";
 import { getSettings } from "@/lib/firestore/settings";
 
 const title = "Axis Design Studio | الموقع الرسمي";
-const description = "الموقع الرسمي لأكسيس ديزاين ستوديو (Axis Studio) للتصميم الداخلي والمعماري في السعودية والخليج. تصفّح المشاريع والخدمات واحجز استشارة.";
+const description = "الموقع الرسمي لـ Axis Design Studio، المعروف باسم Axis Studio أو أكسيس ستوديو. تصميم داخلي ومعماري في السعودية والخليج. تصفّح المشاريع واحجز استشارة.";
+const alternateNames = ["Axis Studio", "أكسيس ديزاين ستوديو", "Axis Design", "أكسيس ستوديو", "أكسيس ديزاين"];
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -30,7 +31,7 @@ const siteSchema = (whatsappNumber?: string) => ({
       "@type": "WebSite",
       "@id": `${siteUrl}/#website`,
       name: "Axis Design Studio",
-      alternateName: ["Axis Studio", "أكسيس ديزاين ستوديو"],
+      alternateName: alternateNames,
       url: siteUrl,
       publisher: { "@id": `${siteUrl}/#organization` },
     },
@@ -47,7 +48,7 @@ const siteSchema = (whatsappNumber?: string) => ({
       "@type": "Organization",
       "@id": `${siteUrl}/#organization`,
       name: "Axis Design Studio",
-      alternateName: ["Axis Studio", "أكسيس ديزاين ستوديو"],
+      alternateName: alternateNames,
       url: siteUrl,
       logo: `${siteUrl}/icon.png`,
       areaServed: ["Saudi Arabia", "United Arab Emirates", "Egypt", "Lebanon", "Syria"].map(name => ({

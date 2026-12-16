@@ -234,3 +234,7 @@ Visual follow-up (Dell G15 Linux): `src/app/saudi-arabia/page.tsx` uses the site
 ### 2026-12-16 — Official homepage and Saudi services search hierarchy (Dell G15 Linux)
 
 The homepage now uses an official-site title and a description with both brand spellings and Saudi service context. Its WebPage data connects the canonical root to the existing WebSite and Organization. The Saudi services page keeps its service-specific title and self-canonical and now links visibly back to Home, with matching BreadcrumbList and WebPage data tied to the same WebSite. Files: `src/app/page.tsx`, `src/app/saudi-arabia/page.tsx`, and this log. Preview and production smoke checks pending.
+
+### 2026-12-16 — Official homepage brand-name variants (Dell G15 Linux)
+
+The homepage WebSite and Organization now share one alternate-name list, adding Axis Design, أكسيس ستوديو and أكسيس ديزاين to the existing variants. The homepage description introduces the brand naturally and keeps the Saudi and Gulf service focus. Files: `src/app/page.tsx` and this log. Git diff checks passed. Preview and production verification pending.
