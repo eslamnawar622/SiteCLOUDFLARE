@@ -13,10 +13,14 @@ import ConsultationSection from "@/components/home/ConsultationSection";
 import MapWrapper from "@/components/MapWrapper";
 import { getSettings } from "@/lib/firestore/settings";
 
+const title = "Axis Design Studio | الموقع الرسمي";
+const description = "الموقع الرسمي لأكسيس ديزاين ستوديو (Axis Studio) للتصميم الداخلي والمعماري في السعودية والخليج. تصفّح المشاريع والخدمات واحجز استشارة.";
+
 export const metadata: Metadata = {
-  title: { absolute: "Axis Design Studio | تصميم معماري وداخلي في السعودية" },
-  description: "أكسيس ديزاين ستوديو للتصميم الداخلي والمعماري في السعودية والخليج. شاهد أعمالنا في الرياض والطائف وتواصل معنا على واتساب للاستشارة.",
+  title: { absolute: title },
+  description,
   alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", siteName: "Axis Design Studio" },
 };
 
 const siteSchema = (whatsappNumber?: string) => ({
@@ -29,6 +33,15 @@ const siteSchema = (whatsappNumber?: string) => ({
       alternateName: ["Axis Studio", "أكسيس ديزاين ستوديو"],
       url: siteUrl,
       publisher: { "@id": `${siteUrl}/#organization` },
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${siteUrl}/#webpage`,
+      url: `${siteUrl}/`,
+      name: title,
+      description,
+      isPartOf: { "@id": `${siteUrl}/#website` },
+      about: { "@id": `${siteUrl}/#organization` },
     },
     {
       "@type": "Organization",

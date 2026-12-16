@@ -1,18 +1,51 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { catalogDetailPath } from "@/lib/site-seo";
+import { catalogDetailPath, siteUrl } from "@/lib/site-seo";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 
-const title = "التصميم الداخلي والمعماري في السعودية | Axis Design Studio";
+const path = "/saudi-arabia";
+const pageName = "التصميم الداخلي والمعماري في السعودية";
+const title = `${pageName} | Axis Design Studio`;
 const description = "أكسيس ديزاين ستوديو للتصميم الداخلي والمعماري في السعودية. شاهد أعمالنا في الرياض والطائف وتواصل على واتساب لحجز استشارة.";
 const portfolioMedia = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/null";
 
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
-  alternates: { canonical: "/saudi-arabia" },
-  openGraph: { title, description, url: "/saudi-arabia", siteName: "Axis Design Studio", locale: "ar_SA" },
+  alternates: { canonical: path },
+  openGraph: { title, description, url: path, siteName: "Axis Design Studio", locale: "ar_SA" },
+};
+
+const breadcrumbs = [
+  { name: "الرئيسية", path: "/" },
+  { name: "خدمات السعودية", path },
+];
+const url = new URL(path, siteUrl).href;
+const breadcrumbId = `${url}#breadcrumb`;
+const pageSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": `${url}#webpage`,
+      name: pageName,
+      url,
+      description,
+      isPartOf: { "@id": `${siteUrl}/#website` },
+      breadcrumb: { "@id": breadcrumbId },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": breadcrumbId,
+      itemListElement: breadcrumbs.map((crumb, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: crumb.name,
+        item: new URL(crumb.path, siteUrl).href,
+      })),
+    },
+  ],
 };
 
 const projects = [
@@ -23,11 +56,19 @@ const projects = [
 export default function SaudiArabiaPage() {
   return (
     <main className="bg-surface-raised px-6 py-10 md:px-12 md:py-16">
+      <script type="application/ld+json">{JSON.stringify(pageSchema)}</script>
       <article className="mx-auto max-w-6xl">
+        <nav aria-label="مسار الصفحة" className="mb-6">
+          <ol className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+            <li><Link href={breadcrumbs[0].path} className="text-primary underline underline-offset-4">{breadcrumbs[0].name}</Link></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">{breadcrumbs[1].name}</li>
+          </ol>
+        </nav>
         <header className="grid items-center gap-8 md:grid-cols-[.9fr_1.1fr] md:gap-12">
           <div>
             <h1 className="text-balance text-3xl font-bold leading-tight text-text-primary lg:text-5xl">
-              التصميم الداخلي والمعماري في السعودية
+              {pageName}
             </h1>
             <p className="mt-4 max-w-md text-lg leading-relaxed text-text-secondary">
               تصمّم أكسيس ديزاين ستوديو الفلل والشقق والمجالس والمساحات التجارية في السعودية. نساعدك في توزيع المساحات واختيار الخامات والأثاث.

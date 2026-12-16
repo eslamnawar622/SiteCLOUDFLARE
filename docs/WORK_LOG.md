@@ -230,3 +230,7 @@ Adds `/saudi-arabia` with confirmed portfolio links in Riyadh and Taif, a Saudi 
 Snippet follow-up (Dell G15 Linux): the owner showed a Google result using footer boilerplate. `src/components/shared/Footer.tsx` now renders Google's documented data-nosnippet attribute on the footer content wrapper. Homepage metadata provides a concise Saudi-focused description. Initial Saudi landing page preview passed navigation, metadata and structured-data checks. The footer attribute will be verified in the final candidate and on production.
 
 Visual follow-up (Dell G15 Linux): `src/app/saudi-arabia/page.tsx` uses the site's white light-theme surface, an editorial photo from the Riyadh project, and image cards linking to the Riyadh and Taif work. Images are sourced from those public project galleries. The copy was shortened and the Saudi WhatsApp link stays near the heading. Visual verification is pending on the final preview.
+
+### 2026-12-16 — Official homepage and Saudi services search hierarchy (Dell G15 Linux)
+
+The homepage now uses an official-site title and a description with both brand spellings and Saudi service context. Its WebPage data connects the canonical root to the existing WebSite and Organization. The Saudi services page keeps its service-specific title and self-canonical and now links visibly back to Home, with matching BreadcrumbList and WebPage data tied to the same WebSite. Files: `src/app/page.tsx`, `src/app/saudi-arabia/page.tsx`, and this log. Preview and production smoke checks pending.
