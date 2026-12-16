@@ -15,7 +15,28 @@ import { getSettings } from "@/lib/firestore/settings";
 
 const title = "Axis Design Studio | الموقع الرسمي";
 const description = "الموقع الرسمي لـ Axis Design Studio، المعروف باسم Axis Studio أو أكسيس ستوديو. تصميم داخلي ومعماري في السعودية والخليج. تصفّح المشاريع واحجز استشارة.";
-const alternateNames = ["Axis Studio", "أكسيس ديزاين ستوديو", "Axis Design", "أكسيس ستوديو", "أكسيس ديزاين"];
+const alternateNames = [
+  "Axis Studio",
+  "أكسيس ديزاين ستوديو",
+  "Axis Design",
+  "أكسيس ستوديو",
+  "أكسيس ديزاين",
+  "AxisDesignStudio",
+  "AxisStudio",
+  "AxisDesign",
+  "Axis Design Studio Saudi Arabia",
+  "Axis Design Studio KSA",
+  "Axis Studio Saudi Arabia",
+  "Axis Studio KSA",
+  "ستوديو أكسيس",
+  "استوديو أكسيس",
+  "استوديو أكسيس للتصميم",
+  "أكسيس للتصميم",
+  "أكسيس للتصميم الداخلي",
+  "أكسيس ديزاين ستوديو السعودية",
+  "أكسيس ستوديو السعودية",
+  "أكسيس ديزاين السعودية",
+];
 
 export const metadata: Metadata = {
   title: { absolute: title },

@@ -238,3 +238,7 @@ The homepage now uses an official-site title and a description with both brand s
 ### 2026-12-16 — Official homepage brand-name variants (Dell G15 Linux)
 
 The homepage WebSite and Organization now share one alternate-name list, adding Axis Design, أكسيس ستوديو and أكسيس ديزاين to the existing variants. The homepage description introduces the brand naturally and keeps the Saudi and Gulf service focus. Files: `src/app/page.tsx` and this log. Git diff checks passed. Preview and production verification pending.
+
+### 2026-12-16 — Expand homepage aliases to twenty (Dell G15 Linux)
+
+Expanded the homepage alternate-name list in `src/app/page.tsx` from five to twenty distinct spellings and Saudi-qualified variants, used by the existing WebSite and Organization nodes. The canonical and preferred site name remain the official homepage and Axis Design Studio. Source check passed for 20 distinct entries. Preview and live checks are pending.
