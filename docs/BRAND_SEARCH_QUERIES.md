@@ -35,7 +35,7 @@
 29. Mohamed Nawar Saudi Arabia
 30. Mohamed Nawar Axis Saudi Arabia
 31. Mohammed Nawar Axis Studio
-32. Muhammad Nawar Axis Studio
+32. Axis Design Studio
 33. محمد نوار
 34. محمد نوار اكسيس
 35. محمد نوار أكسيس ستوديو
@@ -44,7 +44,7 @@
 38. محمد نوار أكسيس السعودية
 39. Axis Stuido
 40. Axis Design Stuido
-41. Axis Studio KSA interior design
+41. Axis
 42. Axis Design Studio Riyadh
 43. Axis Studio Riyadh
 44. Axis Design Studio Gulf
@@ -58,5 +58,5 @@
 ## فلتر Search Console
 
 ```text
-(?i)^(?:Axis Studio|أكسيس ديزاين ستوديو|Axis Design|أكسيس ستوديو|أكسيس ديزاين|AxisDesignStudio|AxisStudio|AxisDesign|Axis Design Studio Saudi Arabia|Axis Design Studio KSA|Axis Studio Saudi Arabia|Axis Studio KSA|ستوديو أكسيس|استوديو أكسيس|استوديو أكسيس للتصميم|أكسيس للتصميم|أكسيس للتصميم الداخلي|أكسيس ديزاين ستوديو السعودية|أكسيس ستوديو السعودية|أكسيس ديزاين السعودية|Mohamed Axis Studio|Mohamed Nawar|اكسيس ديزيان|Mohamed Nawar Axis Studio|Mohamed Nawar Axis Design Studio|Mohamed Nawar Axis Design|Mohamed Axis Design Studio|Mohamed Axis Design|Mohamed Nawar Saudi Arabia|Mohamed Nawar Axis Saudi Arabia|Mohammed Nawar Axis Studio|Muhammad Nawar Axis Studio|محمد نوار|محمد نوار اكسيس|محمد نوار أكسيس ستوديو|محمد نوار أكسيس ديزاين ستوديو|محمد أكسيس ستوديو|محمد نوار أكسيس السعودية|Axis Stuido|Axis Design Stuido|Axis Studio KSA interior design|Axis Design Studio Riyadh|Axis Studio Riyadh|Axis Design Studio Gulf|اكسيس استوديو|اكسيس ديزاين استوديو|أكسيس ديزاين الرياض|أكسيس ستوديو الرياض|أكسيس ديزاين ستوديو الرياض|اكسس ديزاين)$
+(?i)^(?:Axis Studio|أكسيس ديزاين ستوديو|Axis Design|أكسيس ستوديو|أكسيس ديزاين|AxisDesignStudio|AxisStudio|AxisDesign|Axis Design Studio Saudi Arabia|Axis Design Studio KSA|Axis Studio Saudi Arabia|Axis Studio KSA|ستوديو أكسيس|استوديو أكسيس|استوديو أكسيس للتصميم|أكسيس للتصميم|أكسيس للتصميم الداخلي|أكسيس ديزاين ستوديو السعودية|أكسيس ستوديو السعودية|أكسيس ديزاين السعودية|Mohamed Axis Studio|Mohamed Nawar|اكسيس ديزيان|Mohamed Nawar Axis Studio|Mohamed Nawar Axis Design Studio|Mohamed Nawar Axis Design|Mohamed Axis Design Studio|Mohamed Axis Design|Mohamed Nawar Saudi Arabia|Mohamed Nawar Axis Saudi Arabia|Mohammed Nawar Axis Studio|Axis Design Studio|محمد نوار|محمد نوار اكسيس|محمد نوار أكسيس ستوديو|محمد نوار أكسيس ديزاين ستوديو|محمد أكسيس ستوديو|محمد نوار أكسيس السعودية|Axis Stuido|Axis Design Stuido|Axis|Axis Design Studio Riyadh|Axis Studio Riyadh|Axis Design Studio Gulf|اكسيس استوديو|اكسيس ديزاين استوديو|أكسيس ديزاين الرياض|أكسيس ستوديو الرياض|أكسيس ديزاين ستوديو الرياض|اكسس ديزاين)$
 ```
