@@ -5,7 +5,7 @@ export default function Footer({ whatsappNumber }: { whatsappNumber?: string }) 
   const contactNumber = normalizeWhatsAppNumber(whatsappNumber);
   return (
     <footer className="bg-primary-darker text-text-secondary pt-16 pb-8 px-6 md:px-12">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto" data-nosnippet="">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-12">
           <div>
             <h3 className="text-text-on-primary text-xl font-bold mb-4">Axis Design Studio</h3>
