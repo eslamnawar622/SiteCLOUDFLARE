@@ -1,5 +1,7 @@
 "use client";
 
+import { useVideoPlayback } from "./useVideoPlayback";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { subscribeToSettings, SettingsData } from "@/lib/firestore/settings";
@@ -13,6 +15,7 @@ interface HeroVideoProps {
 export default function HeroVideo({ initialData }: HeroVideoProps) {
   const [settings, setSettings] = useState<SettingsData | null>(initialData ?? null);
   const [muted, setMuted] = useState(true);
+  const { play, playBlocked, setPlayBlocked } = useVideoPlayback();
   const videoRef = useRef<HTMLVideoElement>(null);
   const inViewRef = useRef(true);
   const [playing, setPlaying] = useState(false);
@@ -53,25 +56,26 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
     const reload = () => {
       setPlaying(false);
       video.load();
-      if (inViewRef.current && !document.hidden && (allowPlayback.current || manualPlayback.current)) void video.play().catch(() => {});
+      if (inViewRef.current && !document.hidden && (allowPlayback.current || manualPlayback.current)) play(video);
     };
     breakpoint.addEventListener("change", reload);
     const resume = () => {
-      if (!document.hidden && inViewRef.current && (allowPlayback.current || manualPlayback.current)) void video.play().catch(() => {});
+      if (!document.hidden && inViewRef.current && (allowPlayback.current || manualPlayback.current)) play(video);
       else video.pause();
     };
     const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
       inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.15;
       resume();
     }, {threshold: [0, 0.15]}) : null;
-    observer?.observe(video);
+    if (observer) observer.observe(video);
+    else resume();
     document.addEventListener("visibilitychange", resume);
     return () => {
       breakpoint.removeEventListener("change", reload);
       document.removeEventListener("visibilitychange", resume);
       observer?.disconnect();
     };
-  }, [desktopUrl, mobileUrl]);
+  }, [desktopUrl, mobileUrl, automaticPlayback, play]);
 
   const title = settings?.heroTitle || "";
   const subtitle = settings?.heroSubtitle || "";
@@ -115,10 +119,11 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
           loop
           playsInline
           preload={automaticPlayback ? "auto" : "none"}
-          onPlaying={() => setPlaying(true)}
+          onPlaying={() => { setPlayBlocked(false); setPlaying(true); }}
+          onError={() => setPlayBlocked(true)}
           onPause={() => setPlaying(false)}
           onLoadedData={(event) => {
-            if (inViewRef.current && !document.hidden && (allowPlayback.current || manualPlayback.current)) void event.currentTarget.play().catch(() => {});
+            if (inViewRef.current && !document.hidden && (allowPlayback.current || manualPlayback.current)) play(event.currentTarget);
           }}
         >
           <source media="(min-width: 768px)" src={desktopUrl || mobileUrl} type="video/mp4" />
@@ -185,7 +190,7 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
         </div>
       </div>
 
-      {!playing && (desktopUrl || mobileUrl) && <button type="button" aria-label="تشغيل الفيديو" className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; void videoRef.current?.play().catch(() => {});}}>تشغيل الفيديو</button>}
+      {!playing && (!automaticPlayback || playBlocked) && (desktopUrl || mobileUrl) && <button type="button" aria-label="تشغيل الفيديو" className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; if (videoRef.current) play(videoRef.current);}}>تشغيل الفيديو</button>}
 
       {/* زرار الصوت */}
       {(desktopUrl || mobileUrl) && (
@@ -193,8 +198,9 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
           onClick={() => {
             const video = videoRef.current;
             if (video) {
+              manualPlayback.current = true;
               video.muted = !muted;
-              void video.play().catch(() => {});
+              play(video);
             }
             setMuted((m) => !m);
           }}

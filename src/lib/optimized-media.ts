@@ -23,3 +23,8 @@ export function optimizedMediaUrl(url: string | undefined): string {
   }
   return url;
 }
+
+export function consultationImageUrl(url: string): string {
+  const prefix = formerOrigin + "/consultation-section/";
+  return url?.startsWith(prefix) ? currentOrigin + url.slice(formerOrigin.length) : url;
+}

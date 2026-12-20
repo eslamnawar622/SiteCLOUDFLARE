@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { siteUrl } from "@/lib/site-seo";
 import { buildWhatsAppLink, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import HeroVideo from "@/components/home/HeroVideo";
@@ -11,7 +10,7 @@ import TeamSection from "@/components/home/TeamSection";
 import ProcessSection from "@/components/home/ProcessSection";
 import ConsultationSection from "@/components/home/ConsultationSection";
 import MapWrapper from "@/components/MapWrapper";
-import { getSettings } from "@/lib/firestore/settings";
+import { getPublicSettings } from "@/lib/public-settings";
 
 const title = "Axis Design Studio | الموقع الرسمي";
 const mohamedProfile = "https://eg.linkedin.com/in/mohamed-nawar-53b822399";
@@ -103,7 +102,7 @@ const siteSchema = (whatsappNumber?: string) => ({
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const settings = await getSettings(); // ← SSR أسرع!
+  const settings = await getPublicSettings();
 
   return (
     <main>
@@ -114,22 +113,8 @@ export default async function Home() {
       <OffersSection />
       <ProjectsPreview />
       <ProductsPreview />
-      <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 bg-surface px-6 py-8 text-center">
-        <Link href="/services" className="font-semibold text-primary underline underline-offset-4">
-          تعرّف على خدمات التصميم والتنفيذ
-        </Link>
-        <Link href="/saudi-arabia" className="font-semibold text-primary underline underline-offset-4">
-          خدمات ومشاريع أكسيس في السعودية
-        </Link>
-      </div>
       <ClientsSection />
       <TeamSection />
-      <div className="bg-background px-6 py-5 text-center text-sm text-text-secondary">
-        <a href={mohamedProfile} className="font-semibold text-primary underline underline-offset-4">
-          محمد نوار (<bdi lang="en">Mohamed Nawar</bdi>)
-        </a>
-        {" من أكسيس ديزاين ستوديو"}
-      </div>
       <ProcessSection />
       <ConsultationSection />
       <MapWrapper />

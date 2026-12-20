@@ -12,7 +12,7 @@ import Footer from "@/components/shared/Footer";
 import SocialSidebar from "@/components/shared/SocialSidebar";
 import MotionProvider from "@/components/shared/MotionProvider";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
-import { getSettings } from "@/lib/firestore/settings";
+import { getPublicSettings } from "@/lib/public-settings";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -26,7 +26,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // جلب الإعدادات (اللوجو وغيره) من السيرفر عشان تظهر فورًا من غير فلاش
-  const settings = await getSettings();
+  const settings = await getPublicSettings();
 
   return (
     <html

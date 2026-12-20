@@ -61,24 +61,22 @@ export default function BeforeAfterSlider({
       {/* منطقة الصور — الشفافية بتأثر عليها بس */}
       <div className="absolute inset-0 overflow-hidden rounded-[inherit]" style={{ opacity: opacity / 100 }}>
         {/* صورة "بعد" — القاعدة الكاملة */}
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url(${afterImage})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
+        <img
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          src={afterImage}
         />
 
         {/* صورة "قبل" — مقصوصة من الشمال لحد نقطة السلايدر */}
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url(${beforeImage})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            clipPath: `inset(0 ${100 - position}% 0 0)`,
-          }}
+        <img
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          src={beforeImage}
+          style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         />
 
         {/* اللابلز — تظهر بس لو مكتوب فيها حاجة */}

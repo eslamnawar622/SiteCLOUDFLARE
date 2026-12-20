@@ -1,5 +1,7 @@
 "use client";
 
+import { useVideoPlayback } from "./useVideoPlayback";
+
 import { buildWhatsAppLink, defaultWhatsAppNumber } from "@/lib/whatsapp";
 
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
@@ -10,7 +12,7 @@ import {
   trackOfferView,
   trackOfferClick,
 } from "@/lib/firestore/offers";
-import { getSettings, subscribeToSettings } from "@/lib/firestore/settings";
+import { subscribeToSettings } from "@/lib/firestore/settings";
 import { Offer, BadgePosition, BadgeOrientation } from "@/types/offer";
 import { optimizedMediaUrl } from "@/lib/optimized-media";
 import { mediaVariant } from "@/lib/media-upload-client";
@@ -80,6 +82,7 @@ function getBadgeShapeClasses(
 }
 
 export default function OffersSection() {
+  const { play, playBlocked, setPlayBlocked } = useVideoPlayback();
   const videoRef = useRef<HTMLVideoElement>(null);
   const pendingFrame = useRef<number | null>(null);
   const inViewRef = useRef(false);
@@ -126,13 +129,16 @@ export default function OffersSection() {
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !preparedVideoUrl) return;
-    if (!automaticPlayback && !manualPlayback.current) {video.pause(); return;}
+    const resume = () => {
+      if (inViewRef.current && !document.hidden && (automaticPlayback || manualPlayback.current)) {
+        if (video.hasAttribute("src")) play(video);
+      } else video.pause();
+    };
     if (!("IntersectionObserver" in window)) {
       inViewRef.current = true;
-      video.src = preparedVideoUrl;
-      video.preload = "auto";
-      void video.play().catch(() => {});
-      return;
+      if (automaticPlayback) setLoadVideo(true);
+      document.addEventListener("visibilitychange", resume);
+      return () => document.removeEventListener("visibilitychange", resume);
     }
     const preloadObserver = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -142,48 +148,21 @@ export default function OffersSection() {
     }, {rootMargin: "200px 0px"});
     const playbackObserver = new IntersectionObserver(([entry]) => {
       inViewRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.15;
-      if (inViewRef.current && !document.hidden) void video.play().catch(() => {});
-      else video.pause();
+      resume();
     }, {threshold: [0, 0.15]});
-    const handleVisibility = () => {
-      if (document.hidden) video.pause();
-      else if (inViewRef.current) void video.play().catch(() => {});
-    };
-    preloadObserver.observe(video);
+    if (automaticPlayback) preloadObserver.observe(video);
     playbackObserver.observe(video);
-    document.addEventListener("visibilitychange", handleVisibility);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       preloadObserver.disconnect();
       playbackObserver.disconnect();
-      document.removeEventListener("visibilitychange", handleVisibility);
+      document.removeEventListener("visibilitychange", resume);
     };
-  }, [currentOffer?.id, preparedVideoUrl, automaticPlayback]);
+  }, [currentOffer?.id, preparedVideoUrl, automaticPlayback, play]);
 
   useEffect(() => {
-    async function loadData() {
-      const [current, archived] = await Promise.all([
-        getCurrentOffer(),
-        getArchivedOffers(),
-      ]);
-      setCurrentOffer(current);
-      setArchivedOffers(archived);
-      setLoading(false);
-    }
-    loadData();
-
-    async function loadSettings() {
-      const settings = await getSettings();
-      if (settings?.whatsappNumber) setWhatsappNumber(settings.whatsappNumber);
-      if (settings?.whatsappMessage) setWhatsappMessage(settings.whatsappMessage);
-      if (settings?.offersSectionLabel) setSectionLabel(settings.offersSectionLabel);
-      if (settings?.offersSectionTitle) setSectionTitle(settings.offersSectionTitle);
-      if (settings?.offersSectionLabelSize)
-        setSectionLabelSize(settings.offersSectionLabelSize);
-      if (settings?.offersSectionTitleSize)
-        setSectionTitleSize(settings.offersSectionTitleSize);
-      setHeaderReady(true);
-    }
-    loadSettings();
+    void getCurrentOffer().then(setCurrentOffer).catch(console.error).finally(() => setLoading(false));
+    void getArchivedOffers().then(setArchivedOffers).catch(console.error);
 
     const unsub = subscribeToSettings((data) => {
       if (data?.whatsappNumber) setWhatsappNumber(data.whatsappNumber);
@@ -211,11 +190,11 @@ export default function OffersSection() {
     const video = videoRef.current;
     if (!video) return;
     manualPlayback.current = true; inViewRef.current = true; setLoadVideo(true);
-    if (!video.currentSrc) video.src = preparedVideoUrl;
+    if (!video.hasAttribute("src")) video.src = preparedVideoUrl;
     if (muted) {
       video.currentTime = 0;
       video.muted = false;
-      void video.play().catch(() => {});
+      play(video);
       setMuted(false);
     } else {
       video.muted = true;
@@ -378,14 +357,14 @@ export default function OffersSection() {
                     poster={videoCover}
                     preload={loadVideo ? "auto" : "none"}
                     onLoadedData={() => {
-                      if (inViewRef.current && !document.hidden) {
-                        void videoRef.current?.play().catch(() => {});
+                      if (inViewRef.current && !document.hidden && (automaticPlayback || manualPlayback.current)) {
+                        if (videoRef.current) play(videoRef.current);
                       }
                     }}
-                    onPlaying={event => showPlayingVideo(event.currentTarget)}
+                    onPlaying={event => { setPlayBlocked(false); showPlayingVideo(event.currentTarget); }}
                     onPause={event => showVideoCover(event.currentTarget)}
                     onWaiting={event => showVideoCover(event.currentTarget)}
-                    onError={event => showVideoCover(event.currentTarget)}
+                    onError={event => { setPlayBlocked(true); showVideoCover(event.currentTarget); }}
                     muted={muted}
                     loop
                     playsInline
@@ -393,7 +372,7 @@ export default function OffersSection() {
                   {!playing && videoCover && (
                     <Image src={videoCover} alt="" fill unoptimized className={`pointer-events-none ${videoFit}`} />
                   )}
-                  {!playing && <button type="button" aria-label="تشغيل فيديو العرض" className="absolute inset-0 m-auto h-fit w-fit rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; inViewRef.current = true; setLoadVideo(true); const video = videoRef.current; if (video) {if (!video.currentSrc) video.src = preparedVideoUrl; void video.play().catch(() => {});}}}>تشغيل الفيديو</button>}
+                  {!playing && (!automaticPlayback || playBlocked) && <button type="button" aria-label="تشغيل فيديو العرض" className="absolute inset-0 m-auto h-fit w-fit rounded-full bg-black/70 text-white px-5 py-3 border border-white/40" onClick={() => {manualPlayback.current = true; inViewRef.current = true; setLoadVideo(true); const video = videoRef.current; if (video) {if (!video.hasAttribute("src")) video.src = preparedVideoUrl; play(video);}}}>تشغيل الفيديو</button>}
                   <button
                     onClick={handleToggleSound}
                     className="absolute bottom-4 left-4 z-20 flex items-center gap-2 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white px-4 py-3 rounded-full transition-all duration-300 hover:scale-105 border border-white/20 shadow-lg"

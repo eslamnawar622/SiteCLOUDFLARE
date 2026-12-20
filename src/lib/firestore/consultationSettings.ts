@@ -1,3 +1,4 @@
+import { consultationImageUrl } from "@/lib/optimized-media";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
@@ -10,9 +11,14 @@ const settingsDocRef = () => doc(db, "settings", "consultationSection");
 export async function getConsultationSettings(): Promise<ConsultationSettings> {
   const snap = await getDoc(settingsDocRef());
   if (!snap.exists()) return defaultConsultationSettings;
-  return {
+  const settings = {
     ...defaultConsultationSettings,
     ...(snap.data() as Partial<ConsultationSettings>),
+  };
+  return {
+    ...settings,
+    beforeImage: consultationImageUrl(settings.beforeImage),
+    afterImage: consultationImageUrl(settings.afterImage),
   };
 }
 
