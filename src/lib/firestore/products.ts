@@ -1,3 +1,4 @@
+import { refreshHomeAfterSave } from "@/lib/refresh-home";
 import { assertExpectedContent, sanitizeContent } from "@/lib/content-revision";
 import { encodePreparedFields, readGalleryMedia } from "@/lib/prepared-media-storage";
 import {
@@ -97,6 +98,7 @@ export async function addProduct(
     ...sanitizeContent(encodePreparedFields(data, ['galleryMedia'])),
     createdAt: Timestamp.now(),
   });
+  await refreshHomeAfterSave();
   return docRef.id;
 }
 
@@ -114,10 +116,12 @@ export async function updateProduct(
     assertExpectedContent(mapDoc(snapshot.id, snapshot.data()), expectedBase);
     transaction.update(productRef, sanitizeContent(encodePreparedFields(data, ['galleryMedia'])));
   });
+  await refreshHomeAfterSave();
 }
 
 // ✅ حذف منتج
 export async function deleteProduct(id: string): Promise<void> {
   const productRef = doc(db, "products", id);
   await deleteDoc(productRef);
+  await refreshHomeAfterSave();
 }

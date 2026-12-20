@@ -1,3 +1,4 @@
+import { refreshHomeAfterSave } from "@/lib/refresh-home";
 import { assertExpectedContent, sanitizeContent } from "@/lib/content-revision";
 import { decodePreparedFields, encodePreparedFields } from "@/lib/prepared-media-storage";
 import { decodeHeroButtonsFields, encodeHeroButtonsFields } from "@/lib/hero-buttons-storage";
@@ -78,13 +79,16 @@ export async function getSettings(): Promise<SettingsData | null> {
 }
 
 export async function updateSettings(data: Partial<SettingsData>, expectedBase?: SettingsData | null): Promise<SettingsData> {
-  return runTransaction(db, async transaction => {
+  const saved = await runTransaction(db, async transaction => {
     const snapshot = await transaction.get(SETTINGS_DOC_REF);
     assertExpectedContent(snapshot.exists() ? decodeSettings(snapshot.data()) : null, expectedBase);
     const update = sanitizeContent({ ...encodeHeroButtonsFields(encodePreparedFields(data, PREPARED_SETTINGS_FIELDS)), updatedAt: Date.now() });
     transaction.set(SETTINGS_DOC_REF, update, { merge: true });
     return decodeSettings({ ...(snapshot.exists() ? snapshot.data() : {}), ...update });
   });
+
+  await refreshHomeAfterSave();
+  return saved;
 }
 
 export function subscribeToSettings(

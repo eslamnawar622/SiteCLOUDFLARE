@@ -1,3 +1,4 @@
+import { refreshHomeAfterSave } from "@/lib/refresh-home";
 import { assertExpectedContent, sanitizeContent } from "@/lib/content-revision";
 import { encodePreparedFields, readGalleryMedia } from "@/lib/prepared-media-storage";
 import {
@@ -95,6 +96,7 @@ export async function addProject(
     ...sanitizeContent(encodePreparedFields(data, ['galleryMedia'])),
     createdAt: Timestamp.now(),
   });
+  await refreshHomeAfterSave();
   return docRef.id;
 }
 
@@ -112,10 +114,12 @@ export async function updateProject(
     assertExpectedContent(mapDoc(snapshot.id, snapshot.data()), expectedBase);
     transaction.update(projectRef, sanitizeContent(encodePreparedFields(data, ['galleryMedia'])));
   });
+  await refreshHomeAfterSave();
 }
 
 // ✅ حذف مشروع
 export async function deleteProject(id: string): Promise<void> {
   const projectRef = doc(db, "projects", id);
   await deleteDoc(projectRef);
+  await refreshHomeAfterSave();
 }

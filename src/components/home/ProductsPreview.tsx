@@ -1,10 +1,10 @@
 import { getFeaturedProducts } from "@/lib/firestore/products";
-import { getSettings } from "@/lib/firestore/settings";
+import { getPublicSettings } from "@/lib/public-settings";
 import Link from "next/link";
 import ProductsGrid from "@/components/home/ProductsGrid";
 
 export default async function ProductsPreview() {
-  const settings = await getSettings();
+  const settings = await getPublicSettings();
 
   // ✅ لو الأدمن طفّي السكشن، منعرضش حاجة خالص
   if (settings?.showProductsSection === false) {

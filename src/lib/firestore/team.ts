@@ -1,3 +1,4 @@
+import { refreshHomeAfterSave } from "@/lib/refresh-home";
 import {
   collection,
   getDocs,
@@ -61,6 +62,7 @@ export async function addTeamMember(data: {
     cardHeight: data.cardHeight || 220,
     createdAt: Timestamp.now(),
   });
+  await refreshHomeAfterSave();
   return docRef.id;
 }
 
@@ -80,9 +82,11 @@ export async function updateTeamMember(
   }>
 ): Promise<void> {
   await updateDoc(doc(db, "team", id), data);
+  await refreshHomeAfterSave();
 }
 
 // ✅ حذف عضو
 export async function deleteTeamMember(id: string): Promise<void> {
   await deleteDoc(doc(db, "team", id));
+  await refreshHomeAfterSave();
 }

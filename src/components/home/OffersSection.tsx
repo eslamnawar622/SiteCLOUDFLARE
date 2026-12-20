@@ -113,7 +113,7 @@ export default function OffersSection() {
   const preparedVideo = currentOffer?.videoMedia
     ? mediaVariant(currentOffer.videoMedia, isDesktop ? "desktop" : "mobile")
     : undefined;
-  const preparedVideoUrl = preparedVideo?.url || optimizedMediaUrl(currentOffer?.videoUrl);
+  const preparedVideoUrl = optimizedMediaUrl(preparedVideo?.url || currentOffer?.videoUrl);
   const portraitVideo = preparedVideo && "width" in preparedVideo && preparedVideo.width > 0
     && preparedVideo.height > preparedVideo.width ? preparedVideo : undefined;
   useEffect(() => {
@@ -293,7 +293,7 @@ export default function OffersSection() {
   const posterUrl = optimizedMediaUrl(isDesktop
     ? currentOffer?.posterUrlDesktop
     : currentOffer?.posterUrlMobile);
-  const videoCover = posterUrl || currentOffer?.imageUrl;
+  const videoCover = posterUrl || optimizedMediaUrl(currentOffer?.imageUrl);
   const videoFit = portraitVideo ? "object-contain" : "object-cover";
 
   return (

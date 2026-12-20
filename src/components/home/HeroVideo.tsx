@@ -30,12 +30,15 @@ export default function HeroVideo({ initialData }: HeroVideoProps) {
     return () => unsubscribe();
   }, []);
 
-  const desktopUrl = settings?.heroDesktopMedia ? mediaVariant(settings.heroDesktopMedia, "desktop").url : optimizedMediaUrl(settings?.heroDesktopVideoUrl);
-  const mobileUrl = settings?.heroMobileMedia ? mediaVariant(settings.heroMobileMedia, "mobile").url
-    : settings?.heroMobileVideoUrl ? optimizedMediaUrl(settings.heroMobileVideoUrl)
-    : settings?.heroDesktopMedia ? mediaVariant(settings.heroDesktopMedia, "mobile").url : desktopUrl;
-  const desktopPoster = settings?.heroDesktopMedia?.posterUrlDesktop || optimizedMediaUrl(settings?.heroDesktopPosterUrl);
-  const mobilePoster = settings?.heroMobileMedia?.posterUrlMobile || optimizedMediaUrl(settings?.heroMobilePosterUrl) || settings?.heroDesktopMedia?.posterUrlMobile;
+  const desktop = settings?.heroDesktopMedia;
+  const mobile = settings?.heroMobileMedia;
+  const desktopUrl = optimizedMediaUrl(desktop
+    ? mediaVariant(desktop, "desktop").url : settings?.heroDesktopVideoUrl);
+  const mobileUrl = optimizedMediaUrl(mobile
+    ? mediaVariant(mobile, "mobile").url
+    : settings?.heroMobileVideoUrl || (desktop ? mediaVariant(desktop, "mobile").url : desktopUrl));
+  const desktopPoster = optimizedMediaUrl(desktop?.posterUrlDesktop || settings?.heroDesktopPosterUrl);
+  const mobilePoster = optimizedMediaUrl(mobile?.posterUrlMobile || settings?.heroMobilePosterUrl || desktop?.posterUrlMobile);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");

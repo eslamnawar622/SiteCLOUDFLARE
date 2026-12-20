@@ -1,12 +1,12 @@
 import { getFeaturedProjects } from "@/lib/firestore/projects";
-import { getSettings } from "@/lib/firestore/settings";
+import { getPublicSettings } from "@/lib/public-settings";
 import Link from "next/link";
 import ProjectsGrid from "@/components/home/ProjectsGrid";
 
 export default async function ProjectsPreview() {
   const [projects, settings] = await Promise.all([
     getFeaturedProjects(),
-    getSettings(),
+    getPublicSettings(),
   ]);
 
   const label = settings?.projectsSectionLabel || "أعمالنا";

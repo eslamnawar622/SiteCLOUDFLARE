@@ -99,7 +99,8 @@ const siteSchema = (whatsappNumber?: string) => ({
   ],
 });
 
-export const dynamic = "force-dynamic";
+// Admin saves invalidate this page immediately. Expiry also covers interrupted saves.
+export const revalidate = 300;
 
 export default async function Home() {
   const settings = await getPublicSettings();

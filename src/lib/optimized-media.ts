@@ -11,12 +11,21 @@ const media: Record<string, string> = {
   "/عروض/العروض-الحالية/posters/1783834244829_poster_mobile.jpg": "/media/offer-mobile-poster.54c667c12cc2.jpg"
 };
 
+// Only rewrite public, versioned delivery files at render time. Keep CMS
+// references and upload/validation endpoints on their original origins.
+export function publicMediaUrl(url: string): string {
+  if (!url.startsWith(currentOrigin + "/") || /[?#]/.test(url)) return url;
+  const path = url.slice(currentOrigin.length);
+  if (!/^\/(media\/v1|consultation-section|hero-videos)\//.test(path)) return url;
+  return "https://media.axisdesigns-studio.com" + path;
+}
+
 export function optimizedMediaUrl(url: string | undefined): string {
   if (!url) return "";
   for (const origin of [formerOrigin, currentOrigin]) {
     if (!url.startsWith(`${origin}/`)) continue;
     try {
-      return media[decodeURI(url.slice(origin.length))] || url;
+      return media[decodeURI(url.slice(origin.length))] || publicMediaUrl(url);
     } catch {
       return url;
     }

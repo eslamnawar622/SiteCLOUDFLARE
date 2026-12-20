@@ -6,6 +6,7 @@ import { getConsultationSettings } from "@/lib/firestore/consultationSettings";
 import { defaultConsultationSettings } from "@/types/consultationSettings";
 import { ServiceType } from "@/types/serviceType";
 import { ConsultationSettings } from "@/types/consultationSettings";
+import { publicMediaUrl } from "@/lib/optimized-media";
 import BeforeAfterSlider from "@/components/shared/BeforeAfterSlider";
 
 export default function ConsultationSection() {
@@ -99,8 +100,8 @@ export default function ConsultationSection() {
       {settings.beforeImage && settings.afterImage && (
         <div className="absolute inset-0 z-0">
           <BeforeAfterSlider
-            beforeImage={settings.beforeImage}
-            afterImage={settings.afterImage}
+            beforeImage={publicMediaUrl(settings.beforeImage)}
+            afterImage={publicMediaUrl(settings.afterImage)}
             beforeLabel={settings.beforeLabel}
             afterLabel={settings.afterLabel}
             labelFontSize={settings.labelFontSize}
