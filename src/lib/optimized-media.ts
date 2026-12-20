@@ -2,6 +2,8 @@
 const formerOrigin = "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev";
 const currentOrigin = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev";
 const media: Record<string, string> = {
+  "/consultation-section/1783805923351-Screenshot_2026-07-12_003822.png": "/media/consultation-before.8833e4db6a52.webp",
+  "/consultation-section/1783805932667-Screenshot_2026-07-12_003832.png": "/media/consultation-after.7cd21093cd19.webp",
   "/hero-videos/1783537556077_video.mp4": "/media/hero-desktop.d07eb67aba07.mp4",
   "/hero-videos/1783537638337_video.mp4": "/media/hero-mobile.36b0bebe3a19.mp4",
   "/عروض/العروض-الحالية/1783834240274_video.mp4": "/media/offer.6428aff09051.mp4",

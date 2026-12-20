@@ -52,10 +52,11 @@ export default function BeforeAfterSlider({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full select-none touch-none ${className}`}
+      className={`relative w-full h-full select-none touch-pan-y ${className}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       onPointerLeave={handlePointerUp}
     >
       {/* منطقة الصور — الشفافية بتأثر عليها بس */}

@@ -85,8 +85,7 @@ export default function Navbar({ initialData }: NavbarProps) {
             <ThemeToggle />
             <a
               href={PORTFOLIO_PDF_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              download="AXIS_Portfolio.pdf"
               className="text-text-secondary hover:text-primary transition-colors font-medium border border-border hover:border-primary px-4 py-2 rounded-full"
             >
               البورتفوليو
@@ -131,8 +130,7 @@ export default function Navbar({ initialData }: NavbarProps) {
             ))}
             <a
               href={PORTFOLIO_PDF_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              download="AXIS_Portfolio.pdf"
               onClick={() => setMenuOpen(false)}
               className="text-text-secondary hover:text-primary transition-colors font-medium border border-border px-5 py-2.5 rounded-full text-center"
             >
