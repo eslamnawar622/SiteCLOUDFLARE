@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { subscribeToSettings, SettingsData } from "@/lib/firestore/settings";
 
 const PORTFOLIO_PDF_URL =
-  "https://res.cloudinary.com/yrltdsrw/image/upload/fl_attachment/v1782983729/Final_2023_m9yztd.pdf";
+  "https://media.axisdesigns-studio.com/portfolio/axis-portfolio-web-73db2649f93e.pdf";
 
 interface NavbarProps {
   initialData?: SettingsData | null;
