@@ -7,12 +7,16 @@ import Image from "./PreparedImage";
 import type {MediaResult} from "@/lib/media/types";
 import {extras, models, quote} from "@/lib/recliner";
 
+function isPowered(index: number) {
+  return index === 1 || index === 2; // Electric and massage
+}
+
 function useSelection() {
   const [type,selectModel] = useState(0);
   const [extended,setExtended] = useState(false);
   function setType(index:number) {
     selectModel(index);
-    setExtended(index === 1);
+    setExtended(isPowered(index));
   }
   const [ids,setIds] = useState<number[]>([]);
   return {type,setType,ids,setIds,extended,setExtended};
@@ -66,7 +70,7 @@ function Scene({media}:{media:MediaResult}) {
       </defs>
       <PoweredFootrest open={extended}/>
       {type===2 && <g>{[195,278,361].map((y,i)=><g key={y}>{[455,690].map(x=><circle key={x} cx={x+i*28} cy={y} r="73" fill={paint("pulse")}/>)}</g>)}</g>}
-      {type!==0 && <g transform="matrix(1 .42 0 1 538 561)">
+      {isPowered(type) && <g transform="matrix(1 .42 0 1 538 561)">
         <rect width="122" height="74" rx="30" fill={paint("steel")} stroke="#a9a6a2" strokeWidth="4"/>
         {[33,87].map(x=><circle cx={x} cy="37" r="21" fill="#52565c" stroke="#bfc1c4" strokeWidth="3" key={x}/>)}
         <path d="m26 40 7-8 7 8m40-6 7 8 7-8" fill="none" stroke="white" strokeWidth="4"/>
@@ -106,7 +110,7 @@ function Scene({media}:{media:MediaResult}) {
 
 export default function ReclinerPreview({media,base}:{media:MediaResult; base?:number}) {
   const {type,ids,extended,setExtended}=useRecliner();
-  const control=type===1 ? (
+  const control=isPowered(type) ? (
     <button type="button" className="rounded-full bg-primary text-white px-4 min-h-11 font-bold text-sm hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2"
       onClick={()=>setExtended(value=>!value)}>
       {extended ? "طيّ مسند القدمين" : "فتح مسند القدمين"}
@@ -123,7 +127,7 @@ export default function ReclinerPreview({media,base}:{media:MediaResult; base?:n
     </button>
     <div className="flex gap-2 items-center justify-between mt-2">
       {control}
-      <p className="text-xs leading-5 text-text-secondary flex-1">{type===1 ? "حركة المسند والإضافات توضيحية." : "معاينة توضيحية، قد يختلف شكل الإضافات ومكان تركيبها."}</p>
+      <p className="text-xs leading-5 text-text-secondary flex-1">{isPowered(type) ? "حركة المسند والإضافات توضيحية." : "معاينة توضيحية، قد يختلف شكل الإضافات ومكان تركيبها."}</p>
     </div>
     <dialog ref={modal} className="m-auto w-[min(94vw,105vh)] rounded-xl bg-surface-raised p-2 text-text-primary backdrop:bg-black/80">
       <div className="flex items-center justify-between px-2 py-2"><span>{summary}</span>

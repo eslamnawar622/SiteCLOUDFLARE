@@ -29,7 +29,7 @@ export default function ReclinerOptions({base, phone, intro}: {
           </label>
         ))}
       </div>
-      <p className="text-sm mt-2 text-text-secondary">{["التحكّم يدوي بدون محرك.","تحكّم كهربائي بوضعية الكرسي.","كرسي استرخاء بخاصية المساج."][type]}</p>
+      <p className="text-sm mt-2 text-text-secondary">{["التحكّم يدوي بدون محرك.","تحكّم كهربائي بوضعية الكرسي.","كرسي كهربائي بخاصية المساج."][type]}</p>
     </fieldset>
     <fieldset>
       <legend className="font-semibold mb-1">إضافات اختيارية</legend>

@@ -2879,3 +2879,11 @@ Selecting the electric model extends the illustrated carriage, hinged supports a
 Verified local desktop and mobile extension, interrupted closing, full closure in the enlarged dialog, manual return and price. Local catalog audit returned 11 accessible album images and all three offers. Typecheck, changed-file lint, production build, 16 catalog/domain/directory tests and 91 media tests passed. Optional workerd integration skipped.
 
 Files: src/components/shared/ReclinerPreview.tsx, src/components/shared/PoweredFootrest.tsx, docs/WORK_LOG.md.
+
+2026-12-21 Dell G15 Linux | Marketing website 2c695cbb5102bcf22310892251a11761cdf2b2fb deployed to both Vercel projects. Confirmed electric selection, animated extension, fold and reopen on the public product at SAR 1900. No data or permission changes.
+
+## 2026-12-21 | Dell G15 Linux | Massage model is powered
+
+Unified the powered footrest state, controls and model description for electric and massage. Verified on the previous public page that massage lacked the footrest. Local 1280+ and 390px browser checks confirmed unchanged extended geometry from electric to massage, all three accessories retained at SAR 2500, fold control, manual reset and direct manual-to-massage extension. Production build, types, changed-file lint, catalog audit, 16 catalog/domain/directory and 91 media tests passed with one optional skip. Cover and public catalog layout unchanged.
+
+Files: src/components/shared/ReclinerPreview.tsx, src/components/shared/ReclinerOptions.tsx, docs/WORK_LOG.md.
