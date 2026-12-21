@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,statSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 function load(path,imports={}) {
   const code=ts.transpileModule(readFileSync('src/'+path+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
@@ -8,6 +8,7 @@ function load(path,imports={}) {
   new Function('exports','require',code)(out,k=>imports[k]);
   return out;
 }
+const media=load("lib/portfolio-media");
 const directory=load('lib/project-directory',{'./site-seo':load('lib/site-seo')});
 const sample={id:'one',title:'شقة جدة',type:'تصميم داخلي',slug:'jeddah',gallery:['a','b','c'],mainImage:'b'};
 test('gallery assignments survive changes in order and a different cover',()=>{
@@ -33,7 +34,10 @@ test('every imported image has both public variants and a unique room within the
       for(const key of room.photos){
         assert.match(key,/^[a-f0-9]{20}$/);
         assert.ok(!ids.has(key));ids.add(key);
-        for(const suffix of ['','-sm'])assert.ok(statSync('public/portfolio/'+key+suffix+'.webp').size);
+        const url=media.portfolioPhoto(key);
+        assert.equal(url,'https://media.axisdesigns-studio.com/portfolio/'+key+'.webp');
+        assert.equal(media.portfolioThumbnail(url),url.replace('.webp','-sm.webp'));
+        assert.equal(media.portfolioThumbnail(url+'?signature=abc'),null);
       }
     }
   }
@@ -43,8 +47,8 @@ test('one-room galleries avoid a second URL and CMS slugs retain ownership',asyn
   assert.deepEqual(directory.rooms(single),[]);
   const portfolio=load('lib/project-portfolio',{
     react:{cache:fn=>fn},
-    './project-directory':directory,
-    './project-photos.json':{default:[{...sample,category:'سكني',rooms:[{name:'المجلس',photos:['abc']}]}]},
+    './project-directory':directory, './portfolio-media':media,
+    './project-photos.json':{default:[{...sample,category:'سكني',rooms:[{name:'المجلس',photos:['0123456789abcdef0123']}]}]},
     './firestore/projects':{getAllProjects:async()=>[sample],getProjectBySlug:async()=>sample},
   });
   const list=await portfolio.portfolioList();

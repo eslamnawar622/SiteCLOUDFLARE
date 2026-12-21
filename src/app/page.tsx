@@ -1,3 +1,4 @@
+import { preconnect } from "react-dom";
 import { searchPreview } from "@/lib/search-preview";
 import { optimizedMediaUrl } from "@/lib/optimized-media";
 import { socialProfiles } from "@/lib/social-profiles";
@@ -89,6 +90,7 @@ const siteSchema = (whatsappNumber?: string) => ({
 export const revalidate = 300;
 
 export default async function Home() {
+  preconnect("https://media.axisdesigns-studio.com");
   const settings = await getPublicSettings();
 
   return (

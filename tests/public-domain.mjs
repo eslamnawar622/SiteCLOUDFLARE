@@ -26,3 +26,14 @@ test('official site, previews, APIs, admin and assets stay on their own origin',
     assert.equal(getRedirectUrl(await responseFor(url)),null,url);
   }
 });
+
+test('previous public photo and video links redirect to the matching ready R2 object', async()=>{
+  for (const path of ['/portfolio/da93ffdd1b47109539f1.webp','/portfolio/da93ffdd1b47109539f1-sm.webp','/media/hero-mobile.36b0bebe3a19.mp4']) {
+    const res=await responseFor('https://www.axisdesigns-studio.com'+path);
+    assert.equal(res.status,308);
+    assert.equal(getRedirectUrl(res),'https://media.axisdesigns-studio.com'+path);
+  }
+  for(const path of ['/portfolio/example.pdf','/media/v1/private','/portfolio/abc.webp']){
+    assert.equal(getRedirectUrl(await responseFor('https://www.axisdesigns-studio.com'+path)),null);
+  }
+});

@@ -1,4 +1,4 @@
-// Bundled variants remain available after the CMS URLs move to the new R2 account.
+// Keep legacy CMS keys stable and serve verified, versioned variants from R2.
 const formerOrigin = "https://pub-57b2de7eedaa4c00aa47337364c8cebd.r2.dev";
 const currentOrigin = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev";
 const media: Record<string, string> = {
@@ -27,7 +27,8 @@ export function optimizedMediaUrl(url: string | undefined): string {
   for (const origin of [formerOrigin, currentOrigin]) {
     if (!url.startsWith(`${origin}/`)) continue;
     try {
-      return media[decodeURI(url.slice(origin.length))] || publicMediaUrl(url);
+      const ready = media[decodeURI(url.slice(origin.length))];
+      return ready ? "https://media.axisdesigns-studio.com" + ready : publicMediaUrl(url);
     } catch {
       return url;
     }

@@ -6,7 +6,7 @@ import Link from "next/link";
 export const metadata: Metadata = searchPreview(
   "/services", "مكتب تصميم داخلي ومعماري في الإسكندرية",
   "تعرّف على خدمات أكسيس ديزاين ستوديو في السعودية ومصر، من المخططات المعمارية والتصميم الداخلي ثلاثي الأبعاد إلى التشطيبات وتصنيع الأثاث.",
-  "/media/hero-desktop-poster.eae8be3b747f.jpg", "تصميم داخلي من أعمال أكسيس ديزاين ستوديو",
+  "https://media.axisdesigns-studio.com/media/hero-desktop-poster.eae8be3b747f.jpg", "تصميم داخلي من أعمال أكسيس ديزاين ستوديو",
 );
 
 const services = [

@@ -1,3 +1,4 @@
+import { portfolioThumbnail } from "@/lib/portfolio-media";
 import Image, { type ImageProps } from 'next/image';
 import type { MediaResult, MediaVariant } from '@/lib/media/types';
 
@@ -7,10 +8,10 @@ type Props = Omit<ImageProps, 'src'> & { src: string; media?: MediaResult | null
  * from R2; legacy CMS images retain the existing Next.js optimization path. */
 export default function PreparedImage(props: Props) {
   const { media, src } = props;
-  if (/^\/portfolio\/[a-f0-9]{20}\.webp$/.test(src)) {
+  const thumbnail = portfolioThumbnail(src);
+  if (thumbnail) {
     const { media: _unused, ...photo } = props;
     void _unused;
-    const thumbnail = src.replace(".webp","-sm.webp");
     return <picture>
       <source type="image/webp" srcSet={thumbnail+" 550w, "+src+" 1600w"} sizes={props.sizes || "100vw"}/>
       <Image {...photo} alt={props.alt} priority={false} loading={props.priority?"eager":"lazy"}

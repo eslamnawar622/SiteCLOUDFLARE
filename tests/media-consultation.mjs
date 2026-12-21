@@ -12,7 +12,7 @@ test('before and after images follow the R2 move without changing unrelated URLs
   }
 });
 
-test('only public media paths use the new CDN, preserving bundled and signed URLs', async () => {
+test('only public media paths use the new CDN, preserving signed URLs', async () => {
   const {optimizedMediaUrl} = await import('../src/lib/optimized-media.ts');
   const origin = 'https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev';
   for (const path of ['/media/v1/id/mobile.mp4','/media/v1/id/posterDesktop.jpg','/consultation-section/a.png']) {
@@ -21,5 +21,5 @@ test('only public media paths use the new CDN, preserving bundled and signed URL
   for (const url of [origin + '/private/a',origin + '/media/v1/id/a.mp4?signature=x',origin+'.example.com/media/v1/id/a.mp4']) {
     assert.equal(optimizedMediaUrl(url),url);
   }
-  assert.match(optimizedMediaUrl(origin+'/hero-videos/1783537556077_video.mp4'), /^\/media\/hero-desktop\./);
+  assert.match(optimizedMediaUrl(origin+'/hero-videos/1783537556077_video.mp4'), /^https:\/\/media\.axisdesigns-studio\.com\/media\/hero-desktop\./);
 });

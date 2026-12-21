@@ -5,12 +5,18 @@ const nextConfig: NextConfig = {
   experimental: { cpus: 1 },
   async redirects() {
     // Consolidate public pages only. Keep preview deployments, admin, API and assets independent.
-    return ["/", "/services", "/saudi-arabia", "/projects", "/projects/:slug", "/projects/category/:category", "/projects/:slug/rooms/:room", "/products", "/products/:slug"].map(source => ({
+    const pages = ["/", "/services", "/saudi-arabia", "/projects", "/projects/:slug", "/projects/category/:category", "/projects/:slug/rooms/:room", "/products", "/products/:slug"].map(source => ({
       source,
       has: [{ type: "host" as const, value: "axis-design-studio\\.vercel\\.app" }],
       destination: "https://www.axisdesigns-studio.com" + source,
       permanent: true,
     }));
+    // Keep previously indexed and shared image URLs working after the move.
+    return [
+      ...pages,
+      { source: "/portfolio/:name([a-f0-9]{20}(?:-sm)?[.]webp)", destination: "https://media.axisdesigns-studio.com/portfolio/:name", permanent: true },
+      { source: "/media/:name([a-z-]+[.][a-f0-9]{12}[.](?:webp|jpg|mp4))", destination: "https://media.axisdesigns-studio.com/media/:name", permanent: true },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: [
@@ -21,13 +27,7 @@ const nextConfig: NextConfig = {
     ] }, { source: "/admin/:path*", headers: [
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Cache-Control", value: "private, no-store" },
-    ] }, {
-      source: "/portfolio/:path*",
-      headers: [{key: "Cache-Control", value: "public, max-age=31536000, immutable"}],
-    }, {
-      source: "/media/:path*",
-      headers: [{key: "Cache-Control", value: "public, max-age=31536000, immutable"}],
-    }];
+    ] }];
   },
   turbopack: {
     root: ".",

@@ -1,12 +1,13 @@
 import { cache } from "react";
 import { getAllProjects, getProjectBySlug } from "./firestore/projects";
 import { fromCMS, type Entry } from "./project-directory";
+import { portfolioPhoto } from "./portfolio-media";
 import portfolio from "./project-photos.json";
 
 const imported: Entry[] = portfolio.map(p => {
   const labels: Record<string,string> = {};
   for (const {name,photos} of p.rooms) {
-    for (const key of photos) labels["/portfolio/" + key + ".webp"] = name;
+    for (const key of photos) labels[portfolioPhoto(key)] = name;
   }
   const gallery = Object.keys(labels);
   return {id:"drive-" + p.slug, slug:p.slug, category:p.category, title:p.title, location:p.location,
