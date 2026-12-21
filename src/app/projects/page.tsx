@@ -1,41 +1,23 @@
 import { searchPreview } from "@/lib/search-preview";
-import { cache } from "react";
-import { CatalogListSchema } from "@/components/shared/CatalogSchema";
-import type { Metadata } from "next";
-import { getProjectsPage } from "@/lib/firestore/projects";
-import PaginatedCatalog from "@/components/home/PaginatedCatalog";
-
-const getFirstPage = cache(getProjectsPage);
-
-export async function generateMetadata(): Promise<Metadata> {
-  const { items } = await getFirstPage();
-  return searchPreview(
-    "/projects", "مشاريع التصميم الداخلي والمعماري",
-    "تصفّح صور تصميم فيلا في الرياض ومجلس كلاسيكي في الطائف ومطعم في مكة المكرمة، وشاهد توزيع الأثاث والإضاءة في مشاريع أكسيس ديزاين ستوديو.",
-    items[0]?.mainImage || "/icon.png", items[0]?.title || "Axis Design Studio",
-  );
-}
+import { categoryPath, groupsOf } from "@/lib/project-directory";
+import { portfolioList } from "@/lib/project-portfolio";
+import { Tiles, Trail } from "@/components/projects/Directory";
 
 export const dynamic = "force-dynamic";
-
-export default async function AllProjectsPage() {
-  const page = await getFirstPage();
-
-  return (
-    <main className="bg-surface min-h-screen py-16 px-6 md:px-12">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-10 text-center">
-          <h1 className="text-3xl md:text-4xl font-semibold text-text-primary">
-            كل المشاريع
-          </h1>
-          <p className="text-text-secondary mt-2">
-            تصفح كل أعمالنا في التصميم المعماري والداخلي
-          </p>
-        </div>
-
-        <CatalogListSchema kind="projects" items={page.items} />
-        <PaginatedCatalog key="projects" kind="projects" initialPage={page} />
-      </div>
-    </main>
-  );
+const title = "مشاريع التصميم الداخلي والمعماري";
+const description = "تصفّح أعمال Axis Design Studio حسب نوع المشروع، من شقق جدة وفيلا الرياض إلى المقاهي والمنتجعات. اختر مشروعًا لاستكشاف غرفه بالصور.";
+export async function generateMetadata() {
+  const list = await portfolioList();
+  return searchPreview("/projects", title, description, list[0]?.mainImage || "/icon.png", list[0]?.title || title,"ar_SA");
+}
+export default async function Projects() {
+  const groups = groupsOf(await portfolioList());
+  return <main className="mx-auto max-w-7xl px-5 py-10 md:px-10 md:py-14">
+    <Trail items={[]}/>
+    <h1 className="text-4xl font-bold text-text-primary md:text-5xl">مشاريعنا</h1>
+    <p className="mt-4 text-lg text-text-secondary">اختر نوع المشروع لتستكشف أعمال أكسيس ديزاين ستوديو.</p>
+    <Tiles title={title} large items={groups.map(({name,items})=>({
+      name,href:categoryPath(name),src:items[0].mainImage,media:items[0].galleryMedia,
+    }))}/>
+  </main>;
 }

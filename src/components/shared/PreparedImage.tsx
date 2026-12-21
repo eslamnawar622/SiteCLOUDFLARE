@@ -7,10 +7,20 @@ type Props = Omit<ImageProps, 'src'> & { src: string; media?: MediaResult | null
  * from R2; legacy CMS images retain the existing Next.js optimization path. */
 export default function PreparedImage(props: Props) {
   const { media, src } = props;
+  if (/^\/portfolio\/[a-f0-9]{20}\.webp$/.test(src)) {
+    const { media: _unused, ...photo } = props;
+    void _unused;
+    const thumbnail = src.replace(".webp","-sm.webp");
+    return <picture>
+      <source type="image/webp" srcSet={thumbnail+" 550w, "+src+" 1600w"} sizes={props.sizes || "100vw"}/>
+      <Image {...photo} alt={props.alt} priority={false} loading={props.priority?"eager":"lazy"}
+        fetchPriority={props.priority?"high":"auto"} unoptimized src={thumbnail} />
+    </picture>;
+  }
   if (!media || media.url !== src) {
     const { media: _media, ...legacy } = props;
     void _media;
-    return <Image {...legacy} />;
+    return <Image {...legacy} alt={props.alt} />;
   }
   const widths = new Map<number, MediaVariant>();
   for (const variant of media.variants) {
@@ -23,7 +33,7 @@ export default function PreparedImage(props: Props) {
   if (!largest) {
     const { media: _media, ...legacy } = props;
     void _media;
-    return <Image {...legacy} />;
+    return <Image {...legacy} alt={props.alt} />;
   }
   const fallback = media.variants.find(variant => variant.role === 'fallback') ?? largest;
   const eager = props.preload || props.priority || props.loading === 'eager';
@@ -34,7 +44,6 @@ export default function PreparedImage(props: Props) {
     <picture>
       <source type="image/webp" srcSet={variants.map(variant => `${variant.url} ${variant.width}w`).join(', ')} sizes={props.sizes ?? '100vw'} />
       {/* Prepared assets bypass a second runtime image transformation. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={fallback.url} alt={props.alt} width={props.fill ? fallback.width : props.width}
         height={props.fill ? fallback.height : props.height} style={style} className={props.className}
         loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'auto'}

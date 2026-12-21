@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Image from "@/components/shared/PreparedImage";
 import type { MediaResult } from "@/lib/media/types";
 import { X, ChevronRight, ChevronLeft } from "lucide-react";
@@ -30,6 +30,8 @@ export default function ProjectGalleryLightbox({
   // بناء قائمة موحدة: الصورة الرئيسية الأول، وباقي صور الجاليري من غيرها لو مكررة
   const images = [mainImage, ...gallery.filter((url) => url !== mainImage)];
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  const touch = useRef<{x:number;y:number} | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -60,12 +62,16 @@ export default function ProjectGalleryLightbox({
       if (e.key === "ArrowLeft") goPrev();
     };
 
+    const modal = dialog.current;
+    const previousOverflow = document.body.style.overflow;
+    modal?.showModal();
     window.addEventListener("keydown", handleKeyDown);
     document.body.style.overflow = "hidden";
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
+      modal?.close();
+      document.body.style.overflow = previousOverflow;
     };
   }, [isOpen, goNext, goPrev, closeLightbox]);
 
@@ -85,7 +91,7 @@ export default function ProjectGalleryLightbox({
           onClick={() => openLightbox(0)}
         />
         {badgeText && (
-          <div className="absolute top-4 right-4 bg-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-medium">
+          <div className="absolute z-10 top-4 right-4 bg-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-medium">
             {badgeText}
           </div>
         )}
@@ -117,20 +123,23 @@ export default function ProjectGalleryLightbox({
 
       {/* اللايت بوكس */}
       {isOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
+        <dialog
+          ref={dialog}
+          aria-label={title}
+          onCancel={closeLightbox}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-black/95 p-0 open:flex items-center justify-center backdrop:bg-black/70"
           onClick={closeLightbox}
         >
           <button
             type="button"
             onClick={closeLightbox}
-            className="absolute top-4 right-4 text-white/80 hover:text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+            className="absolute z-10 top-4 right-4 text-white/80 hover:text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
             aria-label="إغلاق"
           >
             <X size={28} />
           </button>
 
-          <div className="absolute top-4 left-4 text-white/80 text-sm bg-white/10 px-3 py-1.5 rounded-full">
+          <div dir="ltr" aria-live="polite" className="absolute z-10 top-4 left-4 text-white/80 text-sm bg-white/10 px-3 py-1.5 rounded-full">
             {currentIndex + 1} / {images.length}
           </div>
 
@@ -141,7 +150,7 @@ export default function ProjectGalleryLightbox({
                 e.stopPropagation();
                 goPrev();
               }}
-              className="absolute right-4 md:right-8 text-white/80 hover:text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+              className="absolute z-10 right-4 md:right-8 text-white/80 hover:text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
               aria-label="الصورة السابقة"
             >
               <ChevronRight size={32} />
@@ -149,7 +158,22 @@ export default function ProjectGalleryLightbox({
           )}
 
           <div
-            className="relative w-[90vw] h-[80vh] max-w-5xl"
+            className="relative w-[90vw] h-[80vh] max-w-5xl touch-pan-y touch-pinch-zoom"
+            onTouchStart={e => {
+              const t=e.touches[0];
+              touch.current=e.touches.length===1 ? {x:t.clientX,y:t.clientY}:null;
+            }}
+            onTouchCancel={()=>{touch.current=null;}}
+            onTouchEnd={e=>{
+              const start=touch.current;
+              touch.current=null;
+              if (!start || images.length<2 || !e.changedTouches.length) return;
+              const dx=e.changedTouches[0].clientX-start.x;
+              const dy=e.changedTouches[0].clientY-start.y;
+              if (Math.abs(dx)>Math.max(48,Math.abs(dy)*1.5)) {
+                if (dx>0) goNext(); else goPrev();
+              }
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <Image
@@ -170,13 +194,13 @@ export default function ProjectGalleryLightbox({
                 e.stopPropagation();
                 goNext();
               }}
-              className="absolute left-4 md:left-8 text-white/80 hover:text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+              className="absolute z-10 left-4 md:left-8 text-white/80 hover:text-white p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
               aria-label="الصورة التالية"
             >
               <ChevronLeft size={32} />
             </button>
           )}
-        </div>
+        </dialog>
       )}
     </>
   );

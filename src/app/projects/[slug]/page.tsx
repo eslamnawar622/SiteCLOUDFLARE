@@ -2,21 +2,27 @@ import { projectSearchTitle, searchPreview } from "@/lib/search-preview";
 import CatalogSchema from "@/components/shared/CatalogSchema";
 import { galleryDescriptions } from "@/lib/gallery-descriptions";
 import type { Metadata } from "next";
-import { cache } from "react";
+import { categoryPath, rooms } from "@/lib/project-directory";
+import ProjectView from "@/components/projects/ProjectView";
 import { catalogDetailPath } from "@/lib/site-seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProjectBySlug } from "@/lib/firestore/projects";
+import { portfolioDetail } from "@/lib/project-portfolio";
 import { getSettings } from "@/lib/firestore/settings";
 import ProjectGalleryLightbox from "@/components/projects/ProjectGalleryLightbox";
 
-const getProject = cache(getProjectBySlug);
+export const dynamic = "force-dynamic";
 
 type DetailPageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: DetailPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = await getProject(slug);
+  const entry = await portfolioDetail(slug);
+  if (entry && !entry.original) {
+    const p = entry.project;
+    return searchPreview(catalogDetailPath("projects", slug),p.title,p.description,p.mainImage,p.title,"ar_SA");
+  }
+  const project = entry?.original;
   if (!project) return { robots: { index: false } };
 
   const title = projectSearchTitle(project.title, project.location);
@@ -34,14 +40,11 @@ export default async function ProjectDetailPage({
   params,
 }: DetailPageProps) {
   const { slug } = await params;
-  const [project, settings] = await Promise.all([
-    getProject(slug),
-    getSettings(),
-  ]);
-
-  if (!project) {
-    notFound();
-  }
+  const entry = await portfolioDetail(slug);
+  if (!entry) notFound();
+  if (!entry.original || rooms(entry.project).length) return <ProjectView project={entry.project}/>;
+  const project = entry.original;
+  const settings = await getSettings();
 
   return (
     <div className="bg-surface min-h-screen">
@@ -51,8 +54,9 @@ export default async function ProjectDetailPage({
           href="/projects"
           className="inline-flex items-center gap-2 text-primary font-medium hover:text-primary-dark transition-colors mb-8"
         >
-          ← الرجوع لكل المشاريع
+          كل المشاريع
         </Link>
+        <Link href={categoryPath(entry.project.category)} className="ms-5 text-primary hover:underline">{entry.project.category}</Link>
 
         <ProjectGalleryLightbox
           mainImage={project.mainImage}

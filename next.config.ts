@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   experimental: { cpus: 1 },
   async redirects() {
     // Consolidate public pages only. Keep preview deployments, admin, API and assets independent.
-    return ["/", "/services", "/saudi-arabia", "/projects", "/projects/:slug", "/products", "/products/:slug"].map(source => ({
+    return ["/", "/services", "/saudi-arabia", "/projects", "/projects/:slug", "/projects/category/:category", "/projects/:slug/rooms/:room", "/products", "/products/:slug"].map(source => ({
       source,
       has: [{ type: "host" as const, value: "axis-design-studio\\.vercel\\.app" }],
       destination: "https://www.axisdesigns-studio.com" + source,
@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Cache-Control", value: "private, no-store" },
     ] }, {
+      source: "/portfolio/:path*",
+      headers: [{key: "Cache-Control", value: "public, max-age=31536000, immutable"}],
+    }, {
       source: "/media/:path*",
       headers: [{key: "Cache-Control", value: "public, max-age=31536000, immutable"}],
     }];

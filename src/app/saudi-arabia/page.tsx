@@ -8,7 +8,7 @@ import { buildWhatsAppLink } from "@/lib/whatsapp";
 const path = "/saudi-arabia";
 const pageName = "التصميم الداخلي والمعماري في السعودية";
 const title = `${pageName} | Axis Design Studio`;
-const description = "شاهد مشاريع Axis Design Studio في السعودية، من تصميم فيلا في الرياض إلى مجلس كلاسيكي في الطائف. تواصل مع أكسيس ديزاين ستوديو لحجز استشارة.";
+const description = "شاهد مشاريع Axis Design Studio في السعودية، من شقق جدة وفيلا الرياض إلى مجلس الطائف ومقهى بالأحساء. تواصل مع أكسيس ديزاين ستوديو لحجز استشارة.";
 const portfolioMedia = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/null";
 
 const cover = `${portfolioMedia}/1783842344257-2.jpg`;
@@ -101,6 +101,13 @@ export default function SaudiArabiaPage() {
 
         <section className="mt-14 md:mt-20">
           <h2 className="text-2xl font-bold text-text-primary">من أعمالنا في السعودية</h2>
+          <p className="mt-4 max-w-3xl leading-8 text-text-secondary">
+            استكشف توزيع الغرف في{" "}
+            <Link href="/projects/jeddah-apartment" className="text-primary underline underline-offset-4">شقة جدة</Link>
+            {" "}و<Link href="/projects/khadija-jeddah" className="text-primary underline underline-offset-4">شقة خديجة</Link>
+            ، أو اطّلع على تصميم{" "}
+            <Link href="/projects/ray-cafe" className="text-primary underline underline-offset-4">ري كافيه بالأحساء</Link>.
+          </p>
           <ul className="mt-5 grid gap-5 sm:grid-cols-2">
             {projects.map(project => (
               <li key={project.slug}>
