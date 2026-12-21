@@ -16,9 +16,13 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   const project = await getProject(slug);
   if (!project) return { robots: { index: false } };
 
+  const name = project.title.trim();
+  const context = project.location?.trim();
+  const title = context && !name.includes(context) ? `${name} – ${context}` : name;
+  const summary = project.shortDescription?.trim() || project.description?.trim();
   return {
-    title: project.title,
-    description: project.shortDescription?.trim() || project.description?.trim() || undefined,
+    title,
+    description: summary && summary !== name ? summary : `${title}. شاهد صور المشروع وتفاصيل التصميم من أكسيس ديزاين ستوديو واحجز استشارة.`,
     alternates: { canonical: catalogDetailPath("projects", project.slug) },
   };
 }

@@ -1,3 +1,4 @@
+import { socialProfiles } from "@/lib/social-profiles";
 import { createElement } from "react";
 
 type SocialLink = {
@@ -12,7 +13,7 @@ type SocialLink = {
 const socialLinks: SocialLink[] = [
   { 
     name: "Behance", 
-    href: "https://www.behance.net/axisdesignstudio2025", 
+    href: socialProfiles.Behance,
     showOnMobile: true, 
     color: "text-[#1769ff]",
     hoverColor: "hover:bg-[#1769ff] hover:text-white",
@@ -20,7 +21,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "Instagram", 
-    href: "https://www.instagram.com/axis_design_studio1", 
+    href: socialProfiles.Instagram,
     showOnMobile: true, 
     color: "text-[#E4405F]",
     hoverColor: "hover:bg-[#E4405F] hover:text-white",
@@ -28,7 +29,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "Linktree", 
-    href: "https://linktr.ee/axisdesignstudio", 
+    href: socialProfiles.Linktree,
     showOnMobile: true, 
     color: "text-[#43E660]",
     hoverColor: "hover:bg-[#43E660] hover:text-white",
@@ -36,7 +37,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "TikTok", 
-    href: "https://www.tiktok.com/@axisdesignstudio_a.d.s", 
+    href: socialProfiles.TikTok,
     showOnMobile: true, 
     color: "text-[#00f2ea]",
     hoverColor: "hover:bg-[#00f2ea] hover:text-black",
@@ -44,7 +45,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "Facebook", 
-    href: "https://www.facebook.com/profile.php?id=61584180538512", 
+    href: socialProfiles.Facebook,
     showOnMobile: false, 
     color: "text-[#1877F2]",
     hoverColor: "hover:bg-[#1877F2] hover:text-white",
@@ -52,7 +53,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "LinkedIn", 
-    href: "https://www.linkedin.com/company/axis-design-studio-architecture/posts/?feedView=all", 
+    href: `${socialProfiles.LinkedIn}posts/?feedView=all`,
     showOnMobile: false, 
     color: "text-[#0A66C2]",
     hoverColor: "hover:bg-[#0A66C2] hover:text-white",
@@ -60,7 +61,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "X", 
-    href: "https://x.com/axisdesigns_", 
+    href: socialProfiles.X,
     showOnMobile: false, 
     color: "text-text-primary",
     hoverColor: "hover:bg-primary hover:text-white",
@@ -68,7 +69,7 @@ const socialLinks: SocialLink[] = [
   },
   { 
     name: "Pinterest", 
-    href: "https://www.pinterest.com/axisdesignstudio559/", 
+    href: socialProfiles.Pinterest,
     showOnMobile: false, 
     color: "text-[#BD081C]",
     hoverColor: "hover:bg-[#BD081C] hover:text-white",

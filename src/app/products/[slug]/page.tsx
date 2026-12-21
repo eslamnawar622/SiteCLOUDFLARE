@@ -18,9 +18,13 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   const product = await getProduct(slug);
   if (!product) return { robots: { index: false } };
 
+  const name = product.name.trim();
+  const context = product.category?.trim();
+  const title = context && !name.includes(context) ? `${name} – ${context}` : name;
+  const summary = product.shortDescription?.trim() || product.description?.trim();
   return {
-    title: product.name,
-    description: product.shortDescription?.trim() || product.description?.trim() || undefined,
+    title,
+    description: summary && summary !== name ? summary : `${title}. تصفّح صور المنتج من أكسيس ديزاين ستوديو وتواصل معنا للاستفسار والطلب.`,
     alternates: { canonical: catalogDetailPath("products", product.slug) },
   };
 }

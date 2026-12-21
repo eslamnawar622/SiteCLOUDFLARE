@@ -1,3 +1,4 @@
+import { socialProfiles } from "@/lib/social-profiles";
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site-seo";
 import { buildWhatsAppLink, normalizeWhatsAppNumber } from "@/lib/whatsapp";
@@ -12,31 +13,10 @@ import ConsultationSection from "@/components/home/ConsultationSection";
 import MapWrapper from "@/components/MapWrapper";
 import { getPublicSettings } from "@/lib/public-settings";
 
-const title = "Axis Design Studio | الموقع الرسمي";
+const title = "Axis Design Studio | تصميم داخلي ومعماري في مصر والسعودية";
 const mohamedProfile = "https://eg.linkedin.com/in/mohamed-nawar-53b822399";
-const description = "الموقع الرسمي لـ Axis Design Studio، المعروف باسم Axis Studio أو أكسيس ستوديو. تصميم داخلي ومعماري في السعودية والخليج. تصفّح المشاريع واحجز استشارة.";
-const alternateNames = [
-  "Axis Studio",
-  "أكسيس ديزاين ستوديو",
-  "Axis Design",
-  "أكسيس ستوديو",
-  "أكسيس ديزاين",
-  "AxisDesignStudio",
-  "AxisStudio",
-  "AxisDesign",
-  "Axis Design Studio Saudi Arabia",
-  "Axis Design Studio KSA",
-  "Axis Studio Saudi Arabia",
-  "Axis Studio KSA",
-  "ستوديو أكسيس",
-  "استوديو أكسيس",
-  "استوديو أكسيس للتصميم",
-  "أكسيس للتصميم",
-  "أكسيس للتصميم الداخلي",
-  "أكسيس ديزاين ستوديو السعودية",
-  "أكسيس ستوديو السعودية",
-  "أكسيس ديزاين السعودية",
-];
+const description = "أكسيس ديزاين ستوديو مكتب تصميم داخلي ومعماري في الإسكندرية يخدم مصر والسعودية والخليج. تصفّح مشاريع الفلل والمجالس والمطاعم وخدمات التشطيب وتصنيع الأثاث.";
+const alternateNames = ["أكسيس ديزاين ستوديو", "Axis Studio", "أكسيس ستوديو"];
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -71,7 +51,13 @@ const siteSchema = (whatsappNumber?: string) => ({
       name: "Axis Design Studio",
       alternateName: alternateNames,
       url: siteUrl,
-      logo: `${siteUrl}/icon.png`,
+      description,
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteUrl}/icon.png`,
+        width: 192,
+        height: 192,
+      },
       areaServed: ["Saudi Arabia", "United Arab Emirates", "Egypt", "Lebanon", "Syria"].map(name => ({
         "@type": "Country", name,
       })),
@@ -81,12 +67,7 @@ const siteSchema = (whatsappNumber?: string) => ({
         telephone: `+${normalizeWhatsAppNumber(whatsappNumber)}`,
         url: buildWhatsAppLink(whatsappNumber),
       },
-      sameAs: [
-        "https://www.facebook.com/Architecture.decoration.design/",
-        "https://www.behance.net/axisdesignstudio2025",
-        "https://www.instagram.com/axis_design_studio1",
-        "https://www.facebook.com/profile.php?id=61584180538512",
-      ],
+      sameAs: Object.values(socialProfiles),
     },
     {
       "@type": "Person",

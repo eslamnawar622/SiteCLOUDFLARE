@@ -16,6 +16,13 @@ import { getPublicSettings } from "@/lib/public-settings";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "192x192" },
+      { url: "/favicon.ico", type: "image/x-icon", sizes: "16x16 32x32 48x48" },
+    ],
+    apple: "/icon.png",
+  },
   title: { default: "Axis Design Studio", template: "%s | Axis Design Studio" },
   description: "أكسيس ديزاين ستوديو للتصميم المعماري والداخلي وتنفيذ المشاريع وتصنيع الأثاث.",
 };
