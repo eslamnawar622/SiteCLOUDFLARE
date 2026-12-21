@@ -1030,3 +1030,12 @@ h1, h2, h3, h4, h5, h6 {
   }
   body:has(#recliner-options) footer { order: 2; }
 }
+
+@media (max-width: 1023px) {
+  .recliner-visual > button:first-child { max-width: min(100%, 36svh); margin-inline: auto; }
+  .recliner-visual > button:last-child { padding-block: 0.375rem; }
+  .recliner-visual { border-bottom: 1px solid var(--border); }
+}
+@media (max-height: 580px) {
+  .recliner-visual { position: relative; top: auto; }
+}

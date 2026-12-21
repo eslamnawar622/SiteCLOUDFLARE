@@ -2846,3 +2846,16 @@ tests/catalog-search.mjs
 ```
 
 Saved all 11 images (55 prepared outputs) in the existing product, diagram second. Verified via the signed-in editor, readback and local detail. Desktop selection of electric and phone accessories gave SAR 2100 including both named accessories in the unsent WhatsApp link. Initial mobile review found a floating social rail overlapping the leftmost model. Scoped the in-flow layout to this configurator below 1200 px in src/app/globals.css and src/components/shared/SocialSidebar.tsx.
+
+## 2026-12-21 | Dell G15 Linux | Visual recliner options
+
+Previous release 9e4877a71a427e82d7c34781eab208615c00a0d7 verified on axis-design-studio 95bcUdYfNgDTWG2zTMsbnFZo2hmV and site-cloudflare 6E2Khgk9CW1VUxbmmegQCuRhN32s. Verified production offers, 11 album photos, all 55 CDN variant lengths, and the single catalog card on home and products.
+
+The new preview uses the reviewed beige photo only while its asset is still present in this product. Model illustrations and approximate SVG accessories share the existing price and WhatsApp selection state. The album retains every original photo. Tested 1280 and 390 px views, sticky placement, enlarged view and Escape, phone plus USB, lamp alone and reset. Local offer and gallery audit passed. Typecheck, changed-file lint, production build, 15 catalog/domain/directory tests and 91 media checks passed, one optional workerd test skipped.
+
+Changed paths in this release
+- src/app/globals.css
+- src/components/projects/ProjectGalleryLightbox.tsx
+- src/components/shared/ReclinerOptions.tsx
+- src/components/shared/ReclinerPreview.tsx
+- docs/WORK_LOG.md

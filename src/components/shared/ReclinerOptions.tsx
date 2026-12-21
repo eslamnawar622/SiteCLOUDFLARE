@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { ModelPicture, useRecliner } from "./ReclinerPreview";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { extras, extraPrice, models, quote, suggestions } from "@/lib/recliner";
 
@@ -9,8 +9,7 @@ const sar = (n: number) => n.toLocaleString("ar-SA") + " ر.س";
 export default function ReclinerOptions({base, phone, intro}: {
   base: number; phone: string; intro: string;
 }) {
-  const [type, setType] = useState(0);
-  const [ids, setIds] = useState<number[]>([]);
+  const {type,setType,ids,setIds}=useRecliner();
   const order = quote(base, type, ids);
   return <div id="recliner-options" className="space-y-5">
     <fieldset>
@@ -20,11 +19,12 @@ export default function ReclinerOptions({base, phone, intro}: {
           <label key={model.name} className={`cursor-pointer rounded-xl border py-3 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${type === i ? "bg-primary text-white border-primary" : "bg-surface-raised border-border hover:border-primary"}`}>
             <input type="radio" className="sr-only" name="model" checked={type === i} onChange={() => setType(i)} />
             <span className="block font-bold">{model.name}</span>
+            <ModelPicture index={i} />
             <span className="text-sm whitespace-nowrap">{sar(model.price)}</span>
           </label>
         ))}
       </div>
-      {type === 0 && <p className="text-sm mt-2 text-text-secondary">التحكّم يدوي بدون محرك.</p>}
+      <p className="text-sm mt-2 text-text-secondary">{["التحكّم يدوي بدون محرك.","تحكّم كهربائي بوضعية الكرسي.","كرسي استرخاء بخاصية المساج."][type]}</p>
     </fieldset>
     <fieldset>
       <legend className="font-semibold mb-1">إضافات اختيارية</legend>

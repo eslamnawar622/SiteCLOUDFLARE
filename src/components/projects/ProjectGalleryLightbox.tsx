@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import Image from "@/components/shared/PreparedImage";
 import type { MediaResult } from "@/lib/media/types";
 import { X, ChevronRight, ChevronLeft } from "lucide-react";
+import ReclinerPreview, {previewFrame, SelectionProvider} from "../shared/ReclinerPreview";
 import ImageMagnifier from "./ImageMagnifier";
 
 interface ProjectGalleryLightboxProps {
@@ -36,6 +37,7 @@ export default function ProjectGalleryLightbox({
   // بناء قائمة موحدة: الصورة الرئيسية الأول، وباقي صور الجاليري من غيرها لو مكررة
   const images = [mainImage, ...gallery.filter((url) => url !== mainImage)];
 
+  const preview = productDetails && images.includes(previewFrame) ? galleryMedia?.find(m => m.url === previewFrame) : undefined;
   const diagramIndex = diagram ? images.indexOf(diagram) : -1;
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{x:number;y:number} | null>(null);
@@ -84,10 +86,10 @@ export default function ProjectGalleryLightbox({
 
   return (
     <>
-      {/* الصورة الرئيسية */}
+      <SelectionProvider>
       <div className={productDetails ? "grid lg:grid-cols-[1.25fr_1fr] gap-6 lg:gap-10 mb-10" : "contents"}>
-      <div className={productDetails ? "relative self-start lg:sticky lg:top-24" : "relative mb-6"}>
-        <ImageMagnifier
+      <div className={productDetails ? "recliner-visual self-start sticky top-20 lg:top-24 z-10 bg-surface" : "relative mb-6"}>
+        {preview ? <ReclinerPreview media={preview} /> : <ImageMagnifier
           src={mainImage}
           media={galleryMedia?.find(media => media.url === mainImage)}
           alt={descriptions?.[0] || title}
@@ -98,7 +100,7 @@ export default function ProjectGalleryLightbox({
           zoom={magnifierZoom}
           lensSize={magnifierSize}
           onClick={() => openLightbox(0)}
-        />
+        />}
         {diagramIndex >= 0 && (
           <button type="button" onClick={() => openLightbox(diagramIndex)}
             className="w-full flex justify-between flex-wrap items-center gap-2 py-3 text-sm text-text-primary">
@@ -115,6 +117,7 @@ export default function ProjectGalleryLightbox({
 
       {productDetails}
       </div>
+      </SelectionProvider>
 
       {/* جاليري الصور الفرعية */}
       {images.length > 1 && (
@@ -123,18 +126,18 @@ export default function ProjectGalleryLightbox({
             {galleryHeading}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {images.slice(1).map((url, index) => (
+            {images.map((url, index) => index === 0 && !preview ? null : (
               <ImageMagnifier
                 key={index}
                 imgClassName={productDetails ? "object-contain" : "object-cover"}
                 src={url}
                 media={galleryMedia?.find(media => media.url === url)}
-                alt={descriptions?.[index + 1] || `${title} - صورة ${index + 2}`}
+                alt={descriptions?.[index] || `${title} - صورة ${index + 1}`}
                 className="aspect-[4/3] rounded-xl border border-border hover:opacity-90 transition-opacity"
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 zoom={magnifierZoom}
                 lensSize={magnifierSize}
-                onClick={() => openLightbox(index + 1)}
+                onClick={() => openLightbox(index)}
               />
             ))}
           </div>
