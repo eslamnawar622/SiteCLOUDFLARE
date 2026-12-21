@@ -4,11 +4,10 @@ import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/Medi
 
 
 import { useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import { getSettings, updateSettings, type SettingsData } from "@/lib/firestore/settings";
 
-const DEFAULT_LOGO_URL =
-  "https://res.cloudinary.com/yrltdsrw/image/upload/Gemini_Generated_Image_kkpgr8kkpgr8kkpg_lvwkws.png";
+const DEFAULT_LOGO_URL = "/icon.png";
 
 export default function AdminSettingsPage() {
   // ─── Logo ───

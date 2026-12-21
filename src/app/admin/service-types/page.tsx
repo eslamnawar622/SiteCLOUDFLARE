@@ -1,5 +1,6 @@
 "use client";
-import { adminFetch } from "@/lib/admin-auth-client";
+import { useSiteImage } from "@/lib/use-site-image";
+
 
 
 import { useCallback, useEffect, useState } from "react";
@@ -21,39 +22,9 @@ import BeforeAfterSlider from "@/components/shared/BeforeAfterSlider";
 // 🔧 دوال R2
 // ============================================
 
-async function uploadFileToR2(
-  file: File,
-  folder: string
-): Promise<{ url: string; key: string }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("folder", folder);
-
-  const response = await adminFetch("/api/r2/upload", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error("فشل رفع الملف");
-  return response.json();
-}
-
-async function deleteFileFromR2(key: string): Promise<boolean> {
-  try {
-    const response = await adminFetch("/api/r2/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    const data = await response.json();
-    return data.success === true;
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
-}
-
 export default function ServiceTypesAdminPage() {
+  const beforeUpload = useSiteImage("before", 1600);
+  const afterUpload = useSiteImage("after", 1600);
   // ------- أنواع الخدمات -------
   const [items, setItems] = useState<ServiceType[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,8 +108,7 @@ export default function ServiceTypesAdminPage() {
     if (!file) return;
     setUploadingBefore(true);
     try {
-      const uploaded = await uploadFileToR2(file, "consultation-section");
-      if (beforeImageKey) await deleteFileFromR2(beforeImageKey);
+      const uploaded = await beforeUpload(file);
       setBeforeImage(uploaded.url);
       setBeforeImageKey(uploaded.key);
     } catch (error) {
@@ -155,8 +125,7 @@ export default function ServiceTypesAdminPage() {
     if (!file) return;
     setUploadingAfter(true);
     try {
-      const uploaded = await uploadFileToR2(file, "consultation-section");
-      if (afterImageKey) await deleteFileFromR2(afterImageKey);
+      const uploaded = await afterUpload(file);
       setAfterImage(uploaded.url);
       setAfterImageKey(uploaded.key);
     } catch (error) {
@@ -170,14 +139,12 @@ export default function ServiceTypesAdminPage() {
 
   async function handleRemoveBefore() {
     if (!confirm("متأكد إنك عايز تشيل صورة (قبل)؟")) return;
-    if (beforeImageKey) await deleteFileFromR2(beforeImageKey);
     setBeforeImage("");
     setBeforeImageKey("");
   }
 
   async function handleRemoveAfter() {
     if (!confirm("متأكد إنك عايز تشيل صورة (بعد)؟")) return;
-    if (afterImageKey) await deleteFileFromR2(afterImageKey);
     setAfterImage("");
     setAfterImageKey("");
   }

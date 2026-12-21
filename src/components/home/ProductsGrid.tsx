@@ -7,7 +7,7 @@ import type { Product } from "@/types/product";
 
 export default function ProductsGrid({ products }: { products: Product[] }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className={products.length === 1 ? "mx-auto max-w-lg" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"}>
       {products.map((product, index) => {
         const isContain = product.imageFit === "contain";
         const posX = product.imagePositionX ?? 50;
@@ -48,7 +48,7 @@ export default function ProductsGrid({ products }: { products: Product[] }) {
                           transformOrigin: `${posX}% ${posY}%`,
                         }
                   }
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                  sizes={products.length === 1 ? "(max-width: 512px) 100vw, 512px" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"}
                 />
                 {product.category && (
                   <div className="absolute top-3 right-3 bg-surface-raised/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium text-text-secondary">

@@ -81,3 +81,8 @@ test('definite quota rejection can retry preparation but an ambiguous timeout ca
     assert.equal(preparations, code === 'quota' ? 2 : 1);
   }
 });
+
+test('ancillary forms use the shared still-image pipeline without video permission',()=>{
+  assert.equal(validateUpload({...image,purpose:'site-image'}).purpose,'site-image');
+  assert.throws(()=>validateUpload({...image,purpose:'site-image',kind:'video',contentType:'video/mp4'}),MediaError);
+});

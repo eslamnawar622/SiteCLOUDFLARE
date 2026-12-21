@@ -33,7 +33,8 @@ const nextConfig: NextConfig = {
     root: ".",
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // Cloudinary prepares derivatives and Cloudflare serves them without a Vercel transform.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "media.axisdesigns-studio.com" },
       {

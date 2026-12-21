@@ -4,7 +4,7 @@ import MediaUploadProgress, { MediaDraftRecovery } from "@/components/admin/Medi
 
 
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import { getSettings, updateSettings, type SettingsData } from "@/lib/firestore/settings";
 
 function CopyIcon() {

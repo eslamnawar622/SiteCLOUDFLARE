@@ -1,5 +1,5 @@
 export type MediaKind = 'image' | 'video';
-export type MediaPurpose = 'project' | 'product' | 'offer' | 'hero';
+export type MediaPurpose = 'project' | 'product' | 'offer' | 'hero' | 'site-image';
 export type MediaState = 'uploaded' | 'processing' | 'ready' | 'failed';
 export type VariantRole = 'image' | 'fallback' | 'mobile' | 'desktop' | 'posterDesktop' | 'posterMobile';
 

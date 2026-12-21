@@ -1,3 +1,4 @@
+import { isPublishedProduct } from "../product-visibility";
 import { refreshHomeAfterSave } from "@/lib/refresh-home";
 import { assertExpectedContent, sanitizeContent } from "@/lib/content-revision";
 import { encodePreparedFields, readGalleryMedia } from "@/lib/prepared-media-storage";
@@ -55,10 +56,11 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     limit(8)
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => mapDoc(d.id, d.data()));
+  return snapshot.docs.map((d) => mapDoc(d.id, d.data())).filter(isPublishedProduct);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
+  if (!isPublishedProduct({slug})) return null;
   const productsRef = collection(db, "products");
   const q = query(productsRef, where("slug", "==", slug), limit(1));
   const snapshot = await getDocs(q);
@@ -80,9 +82,9 @@ export async function getProductsPage(cursor?: CatalogCursor | null, signal?: Ab
   const boundary = validateCatalogCursor(cursor);
   const ordered = [orderBy("createdAt", "desc"), orderBy(documentId(), "desc")];
   const constraints = boundary ? [...ordered, startAfter(new Timestamp(boundary.seconds, boundary.nanoseconds), boundary.id)] : ordered;
-  const snapshot = await getDocs(query(collection(db, "products"), ...constraints, limit(CATALOG_PAGE_SIZE + 1)));
+  const snapshot = await getDocs(query(collection(db, "products"), ...constraints, limit(CATALOG_PAGE_SIZE + 3)));
   assertCatalogRequestActive(signal);
-  return buildCatalogPage(snapshot.docs.map(document => {
+  return buildCatalogPage(snapshot.docs.filter(d => isPublishedProduct({slug: d.data().slug})).map(document => {
     const data = document.data();
     const timestamp = data.createdAt as Timestamp;
     return {item: mapDoc(document.id, data), cursor: {id: document.id, seconds: timestamp.seconds, nanoseconds: timestamp.nanoseconds}};

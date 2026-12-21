@@ -13,7 +13,11 @@ function load(file, modules = {}) {
   return result;
 }
 
-const seo = load('lib/site-seo.ts');
+const delivery = load('lib/image-delivery.ts', {
+  './legacy-images.json': {default:JSON.parse(readFileSync('src/lib/legacy-images.json','utf8'))},
+  './optimized-media':load('lib/optimized-media.ts'),
+});
+const seo = load('lib/site-seo.ts', {'./image-delivery': delivery});
 const { galleryDescriptions } = load('lib/gallery-descriptions.ts');
 const { default: render } = load('components/shared/CatalogSchema.tsx', {
   '@/lib/site-seo': seo, 'react/jsx-runtime': { jsx: (_, props) => props.dangerouslySetInnerHTML.__html },
@@ -63,4 +67,28 @@ test('share cards use absolute public images, one brand and a matching canonical
   assert.equal(meta.openGraph.url, meta.alternates.canonical);
   assert.equal(meta.openGraph.images[0].url, seo.siteUrl + '/cover.jpg');
   assert.equal(searchPreview('/', 'عمل', 'وصف', 'https://example.org/a?secret=1', '').openGraph.images, undefined);
+});
+
+test('each legacy image uses its own responsive set, including metadata without rewriting replacements',()=>{
+  const images=JSON.parse(readFileSync('src/lib/legacy-images.json','utf8'));
+  assert.ok(Object.keys(images).length>0);
+  for(const [original,rows] of Object.entries(images)){
+    assert.ok(rows.length);
+    const variants=delivery.legacyVariants(original);
+    for(const [i,[width,key]] of rows.entries()){
+      assert.ok(width>0 && (!i || width>rows[i-1][0]));
+      assert.match(key,/^[0-9a-f]{24}$/);
+      assert.deepEqual(variants[i],{width,url:'https://media.axisdesigns-studio.com/media/legacy/'+key+'.webp'});
+    }
+    assert.deepEqual(seo.catalogImages({mainImage:original}),[variants.at(-1).url]);
+    assert.equal(delivery.displayImage(original+'?version=2'),original+'?version=2');
+    assert.deepEqual(delivery.legacyVariants(original+'.replacement'),[]);
+  }
+  assert.equal(delivery.displayImage('https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/media/v1/id/image-480.webp'),'https://media.axisdesigns-studio.com/media/v1/id/image-480.webp');
+});
+
+test('only retired product slugs are excluded from public lists and detail',()=>{
+  const {isPublishedProduct}=load('lib/product-visibility.ts');
+  const slugs=['product-mrh1imdz','product-mrh1zg6a','lazy-boy-recliner','future'];
+  assert.deepEqual(slugs.filter(slug=>isPublishedProduct({slug})),slugs.slice(2));
 });

@@ -1,9 +1,10 @@
 "use client";
-import { adminFetch } from "@/lib/admin-auth-client";
+import { useSiteImage } from "@/lib/use-site-image";
+
 
 
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import { MapImage } from "@/types/map";
 
 interface MapImagesManagerProps {
@@ -13,45 +14,13 @@ interface MapImagesManagerProps {
   namePrefix: string; // بادئة اسم الملف
 }
 
-async function uploadFileToR2(
-  file: File,
-  folder: string,
-  fileName: string
-): Promise<{ url: string; key: string }> {
-  const formData = new FormData();
-  formData.append("file", file, fileName);
-  formData.append("folder", folder);
-
-  const response = await adminFetch("/api/r2/upload", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error("فشل رفع الملف");
-  return response.json();
-}
-
-async function deleteFileFromR2(key: string): Promise<boolean> {
-  try {
-    const response = await adminFetch("/api/r2/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    const data = await response.json();
-    return data.success === true;
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
-}
-
 export default function MapImagesManager({
   images,
   onChange,
   folder,
   namePrefix,
 }: MapImagesManagerProps) {
+  const preparePhoto = useSiteImage("map:" + folder + ":" + namePrefix, 1600);
   const [uploading, setUploading] = useState(false);
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -61,8 +30,7 @@ export default function MapImagesManager({
 
     setUploading(true);
     try {
-      const fileName = `${Date.now()}-${namePrefix.replace(/\s+/g, "_")}.jpg`;
-      const uploaded = await uploadFileToR2(file, folder, fileName);
+      const uploaded = await preparePhoto(file);
       onChange([...images, { url: uploaded.url, key: uploaded.key }]);
     } catch (error) {
       console.error(error);
@@ -74,7 +42,6 @@ export default function MapImagesManager({
 
   async function handleRemove(img: MapImage) {
     if (!confirm("متأكد إنك عايز تمسح الصورة دي؟")) return;
-    await deleteFileFromR2(img.key);
     onChange(images.filter((i) => i.key !== img.key));
   }
 

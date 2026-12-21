@@ -1,7 +1,8 @@
 "use client";
+import { useSiteImage } from "@/lib/use-site-image";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import {
   getClients,
   addClient,
@@ -11,9 +12,10 @@ import {
   getClientsSectionSettings,
   updateClientsSectionSettings,
 } from "@/lib/firestore/clients";
-import { uploadClientLogo, deleteFromCloudinary } from "@/lib/cloudinaryUpload";
+
 
 export default function AdminClientsPage() {
+  const prepareLogo = useSiteImage("client", 480);
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -109,7 +111,7 @@ export default function AdminClientsPage() {
       let logoUrl = "";
 
       if (file) {
-        logoUrl = await uploadClientLogo(file);
+        logoUrl = (await prepareLogo(file)).url;
       }
 
       if (editingId) {
@@ -167,15 +169,12 @@ export default function AdminClientsPage() {
     setPreviewUrl(null);
   }
 
-  // حذف عميل + الصورة من Cloudinary
+  // إزالة العميل من القائمة مع الاحتفاظ بالملف
   async function handleDelete(client: Client) {
     const confirmed = confirm("متأكد إنك عايز تمسح العميل ده؟");
     if (!confirmed) return;
 
     try {
-      if (client.logoUrl) {
-        await deleteFromCloudinary(client.logoUrl);
-      }
       await deleteClient(client.id);
 
       // ✅ أعد التحميل

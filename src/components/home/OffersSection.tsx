@@ -5,7 +5,7 @@ import { useVideoPlayback } from "./useVideoPlayback";
 import { buildWhatsAppLink, defaultWhatsAppNumber } from "@/lib/whatsapp";
 
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import {
   getCurrentOffer,
   getArchivedOffers,
@@ -136,9 +136,12 @@ export default function OffersSection() {
     };
     if (!("IntersectionObserver" in window)) {
       inViewRef.current = true;
-      if (automaticPlayback) setLoadVideo(true);
+      const frame = automaticPlayback ? requestAnimationFrame(() => setLoadVideo(true)) : null;
       document.addEventListener("visibilitychange", resume);
-      return () => document.removeEventListener("visibilitychange", resume);
+      return () => {
+        if (frame !== null) cancelAnimationFrame(frame);
+        document.removeEventListener("visibilitychange", resume);
+      };
     }
     const preloadObserver = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -420,7 +423,7 @@ export default function OffersSection() {
                 </>
               ) : currentOffer.imageUrl ? (
                 <Image
-                  src={currentOffer.imageUrl}
+                  src={currentOffer.imageUrl} media={currentOffer.imageMedia}
                   alt={currentOffer.title}
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
@@ -493,7 +496,7 @@ export default function OffersSection() {
                   >
                     {offer.imageUrl && (
                       <Image
-                        src={offer.imageUrl}
+                        src={offer.imageUrl} media={offer.imageMedia}
                         alt={offer.title}
                         fill
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

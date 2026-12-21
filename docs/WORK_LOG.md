@@ -2778,3 +2778,48 @@ tests/project-directory.mjs
 tests/public-domain.mjs
 ```
 </details>
+
+2026-12-21 Dell G15 Linux post-release verification for main 5d0abd3063601ee04f683d817a431e36d57243f4. Both axisherophone-8572 deployments succeeded, axis-design-studio J9gFAAeUuw18VTR9ojbikvDBLRgp and site-cloudflare Dve7tXiSmQJLFssepa2Xi8NqRKXe. Verified 94 distinct live sitemap titles, canonical links, H1, JSON-LD, 616 distinct CDN photo keys, representative redirects and served gallery sources. Live in-app browser showed muted hero playback at 1366x768 and 390x844 within 970 and 538 ms respectively in single cache-eligible observations. Offer played muted on arrival and the hero paused offscreen. No physical Saudi device measurements. Only docs/WORK_LOG.md changed in this local follow-up.
+
+## 2026-12-21 | Dell G15 Linux | Direct image delivery and recliner
+
+Saved the single recliner through the signed-in products editor at SAR 2000. The two retired slugs remain in the CMS and are excluded from public lists, detail pages and sitemap. Cloudinary prepared 237 WebP outputs from 96 legacy images for R2. Largest versions total 12,408,264 bytes vs 39,188,008 source bytes. Two obsolete hero settings references returned 404 and are unused. Disabled Next image optimization and retired direct upload. Ancillary admin forms now use the prepared-image workflow. Their writes remain subject to existing Firestore restrictions and were not verified live. No permissions changed.
+
+Typecheck and production build passed. ESLint had one unused import warning. 14 catalog/domain/directory and 91 media tests passed, one skipped. Local crawl checked 93 unique pages, 66 rooms and two retired 404s. Tested the product save and verified CDN photo selection at desktop and mobile widths. Deployment pending.
+
+Changed paths
+
+```
+docs/WORK_LOG.md
+next.config.ts
+src/app/admin/clients/page.tsx
+src/app/admin/hero-video/page.tsx
+src/app/admin/products/page.tsx
+src/app/admin/projects/page.tsx
+src/app/admin/service-types/page.tsx
+src/app/admin/settings/page.tsx
+src/app/admin/team/page.tsx
+src/app/api/r2/upload/route.ts
+src/app/products/page.tsx
+src/app/saudi-arabia/page.tsx
+src/app/sitemap.ts
+src/components/Map.tsx
+src/components/admin/MapImagesManager.tsx
+src/components/home/ClientsFloatingGrid.tsx
+src/components/home/OffersSection.tsx
+src/components/home/ProductsGrid.tsx
+src/components/home/TeamSection.tsx
+src/components/projects/ImageMagnifier.tsx
+src/components/shared/Navbar.tsx
+src/components/shared/PreparedImage.tsx
+src/lib/firestore/products.ts
+src/lib/image-delivery.ts
+src/lib/legacy-images.json
+src/lib/media/engine.ts
+src/lib/media/types.ts
+src/lib/product-visibility.ts
+src/lib/site-seo.ts
+src/lib/use-site-image.ts
+tests/catalog-search.mjs
+tests/media-backend-input.mjs
+```

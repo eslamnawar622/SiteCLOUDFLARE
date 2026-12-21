@@ -1,5 +1,5 @@
 import { getTeamMembers } from "@/lib/firestore/team";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 
 export default async function TeamSection() {
   const team = await getTeamMembers();

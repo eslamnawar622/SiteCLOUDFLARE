@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { subscribeToSettings, SettingsData } from "@/lib/firestore/settings";
 
@@ -15,11 +15,13 @@ interface NavbarProps {
 
 export default function Navbar({ initialData }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoMedia, setLogoMedia] = useState(initialData?.logoMedia);
   const [logoUrl, setLogoUrl] = useState(initialData?.logoUrl || "");
   const [logoHeight, setLogoHeight] = useState(initialData?.logoHeight || 56);
 
   useEffect(() => {
     const unsubscribe = subscribeToSettings((data) => {
+      setLogoMedia(data?.logoMedia);
       setLogoUrl(data?.logoUrl || "");
       setLogoHeight(data?.logoHeight || 56);
     });
@@ -54,7 +56,7 @@ export default function Navbar({ initialData }: NavbarProps) {
           >
             {logoUrl ? (
               <Image
-                src={logoUrl}
+                src={logoUrl} media={logoMedia}
                 alt="Axis Design Studio"
                 width={200}
                 height={80}

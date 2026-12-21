@@ -1,3 +1,4 @@
+import { isPublishedProduct } from "@/lib/product-visibility";
 import type { MetadataRoute } from "next";
 import { getAllProducts } from "@/lib/firestore/products";
 import { portfolioList } from "@/lib/project-portfolio";
@@ -22,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
   for (const product of products) {
-    if (product.slug) pages.set(catalogDetailPath("products", product.slug), catalogImages(product));
+    if (product.slug && isPublishedProduct(product)) pages.set(catalogDetailPath("products", product.slug), catalogImages(product));
   }
   // Next inserts image URLs directly into XML.
   return Array.from(pages, ([path, images]) => ({

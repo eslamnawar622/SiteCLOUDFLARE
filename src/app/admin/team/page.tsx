@@ -1,9 +1,7 @@
 "use client";
-import { adminFetch } from "@/lib/admin-auth-client";
-
-
+import { useSiteImage } from "@/lib/use-site-image";
 import { useState, useEffect } from "react";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import {
   getTeamMembers,
   addTeamMember,
@@ -13,43 +11,6 @@ import {
 import { TeamMember } from "@/types/team";
 import ImageCropperModal from "@/components/admin/ImageCropperModal";
 
-// ============================================
-// 🔧 دوال R2 (نفس أسلوب صفحة العروض بالظبط)
-// ============================================
-
-async function uploadFileToR2(
-  file: File | Blob,
-  folder: string,
-  fileName: string
-): Promise<{ url: string; key: string }> {
-  const formData = new FormData();
-  formData.append("file", file, fileName);
-  formData.append("folder", folder);
-
-  const response = await adminFetch("/api/r2/upload", {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) throw new Error("فشل رفع الملف");
-  return response.json();
-}
-
-async function deleteFileFromR2(key: string): Promise<boolean> {
-  try {
-    const response = await adminFetch("/api/r2/delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
-    });
-    const data = await response.json();
-    return data.success === true;
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
-}
-
 function confirmByTyping(message: string): boolean {
   const input = prompt(`${message}\n\nاكتب كلمة "حذف" بالظبط للتأكيد:`);
   return input === "حذف";
@@ -58,6 +19,7 @@ function confirmByTyping(message: string): boolean {
 const DEFAULT_CARD_SIZE = 220;
 
 export default function AdminTeamPage() {
+  const preparePhoto = useSiteImage("team", 960);
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -167,17 +129,13 @@ export default function AdminTeamPage() {
       let photoKey: string | undefined;
 
       if (photoFile) {
-        const uploaded = await uploadFileToR2(
-          photoFile,
-          "الفريق",
-          `${Date.now()}-${name.trim().replace(/\s+/g, "_")}.jpg`
-        );
+        const uploaded = await preparePhoto(new File([photoFile], "team.jpg", {type: photoFile.type || "image/jpeg"}));
         photo = uploaded.url;
         photoKey = uploaded.key;
       }
 
       if (editingId) {
-        const existing = team.find((m) => m.id === editingId);
+
 
         const updateData: Partial<{
           name: string;
@@ -202,9 +160,7 @@ export default function AdminTeamPage() {
         if (photo) {
           updateData.photo = photo;
           updateData.photoKey = photoKey;
-          if (existing?.photoKey) {
-            await deleteFileFromR2(existing.photoKey);
-          }
+
         }
 
         await updateTeamMember(editingId, updateData);
@@ -239,9 +195,7 @@ export default function AdminTeamPage() {
 
     setDeletingId(member.id);
     try {
-      if (member.photoKey) {
-        await deleteFileFromR2(member.photoKey);
-      }
+
       await deleteTeamMember(member.id);
       await loadTeam();
     } catch (error) {

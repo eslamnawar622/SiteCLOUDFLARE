@@ -1,6 +1,7 @@
+import { displayImage } from "@/lib/image-delivery";
 import { searchPreview } from "@/lib/search-preview";
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/shared/PreparedImage";
 import Link from "next/link";
 import { catalogDetailPath, siteUrl } from "@/lib/site-seo";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -37,7 +38,7 @@ const pageSchema = {
       url,
       description,
       inLanguage: "ar-SA",
-      image: cover,
+      image: displayImage(cover),
       isPartOf: { "@id": `${siteUrl}/#website` },
       breadcrumb: { "@id": breadcrumbId },
       mentions: projects.map(project => ({

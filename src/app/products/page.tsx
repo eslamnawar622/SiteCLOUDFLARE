@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { items } = await getFirstPage();
   return searchPreview(
     "/products", "الأثاث والديكور",
-    "تصفّح أثاث أكسيس ديزاين ستوديو بالصور والمقاسات والأسعار بالريال السعودي، وتواصل مع الفريق للاستفسار عن القطعة المناسبة لمساحتك.",
+    "تصفّح منتجات أكسيس ديزاين ستوديو بالصور والأسعار بالريال السعودي وتواصل معنا للاستفسار عن الألوان والتوصيل.",
     items[0]?.mainImage || "/icon.png", items[0]?.name || "Axis Design Studio",
   );
 }
@@ -29,7 +29,7 @@ export default async function AllProductsPage() {
             كل المنتجات
           </h1>
           <p className="text-text-secondary mt-2">
-            تصفح كل منتجاتنا من أثاث وديكور
+            تصفّح الأثاث المتاح واطّلع على الصور والأسعار
           </p>
         </div>
 

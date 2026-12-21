@@ -17,7 +17,7 @@ export function validateUpload(value: unknown): MediaUploadInput {
   const v = value as Record<string, unknown>;
   const kind = v.kind;
   const purpose = v.purpose;
-  if (!['image', 'video'].includes(String(kind)) || !['project', 'product', 'offer', 'hero'].includes(String(purpose))) throw new MediaError('input', 400, 'نوع الملف أو مكانه غير صالح');
+  if (!['image', 'video'].includes(String(kind)) || !['project', 'product', 'offer', 'hero', 'site-image'].includes(String(purpose))) throw new MediaError('input', 400, 'نوع الملف أو مكانه غير صالح');
   if (kind === 'video' && purpose !== 'offer' && purpose !== 'hero') throw new MediaError('input', 400, 'الفيديو متاح للواجهة والعروض');
   const allowed = kind === 'image' ? ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] : ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v'];
   if (typeof v.contentType !== 'string' || !allowed.includes(v.contentType)) throw new MediaError('type', 400, 'صيغة الملف غير مدعومة');

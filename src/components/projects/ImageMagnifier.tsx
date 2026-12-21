@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { displayImage } from "@/lib/image-delivery";
 import Image from "@/components/shared/PreparedImage";
 import type { MediaResult } from "@/lib/media/types";
 
@@ -95,7 +96,7 @@ export default function ImageMagnifier({
             height: lensSize,
             left: lensPos.x - lensSize / 2,
             top: lensPos.y - lensSize / 2,
-            backgroundImage: `url(${src})`,
+            backgroundImage: `url(${displayImage(src)})`,
             backgroundSize: `${bgSize.w}px ${bgSize.h}px`,
             backgroundPosition: `${bgPos.x}px ${bgPos.y}px`,
             backgroundRepeat: "no-repeat",

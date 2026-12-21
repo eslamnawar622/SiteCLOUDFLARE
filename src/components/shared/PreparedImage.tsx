@@ -1,3 +1,4 @@
+import { displayImage, legacyVariants } from "@/lib/image-delivery";
 import { portfolioThumbnail } from "@/lib/portfolio-media";
 import Image, { type ImageProps } from 'next/image';
 import type { MediaResult, MediaVariant } from '@/lib/media/types';
@@ -5,10 +6,23 @@ import type { MediaResult, MediaVariant } from '@/lib/media/types';
 type Props = Omit<ImageProps, 'src'> & { src: string; media?: MediaResult | null };
 
 /** Ready derivatives are already resized and compressed. Serve them directly
- * from R2; legacy CMS images retain the existing Next.js optimization path. */
+ * from R2, preserving the original CMS URL for matching captions and edits. */
 export default function PreparedImage(props: Props) {
   const { media, src } = props;
+  const legacy = legacyVariants(src);
   const thumbnail = portfolioThumbnail(src);
+  if (legacy.length) {
+    const { media: _unused, ...photo } = props;
+    void _unused;
+    const eager = props.priority || props.preload || props.loading === "eager";
+    return <picture>
+      <source type="image/webp" srcSet={legacy.map(v => v.url + " " + v.width + "w").join(", ")}
+        sizes={props.sizes || (props.width ? props.width + "px" : "100vw")} />
+      <Image {...photo} alt={props.alt} src={legacy.at(-1)!.url} unoptimized
+        priority={false} preload={false} loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : props.fetchPriority} />
+    </picture>;
+  }
   if (thumbnail) {
     const { media: _unused, ...photo } = props;
     void _unused;
@@ -21,7 +35,7 @@ export default function PreparedImage(props: Props) {
   if (!media || media.url !== src) {
     const { media: _media, ...legacy } = props;
     void _media;
-    return <Image {...legacy} alt={props.alt} />;
+    return <Image {...legacy} src={displayImage(src)} alt={props.alt} unoptimized />;
   }
   const widths = new Map<number, MediaVariant>();
   for (const variant of media.variants) {
@@ -34,7 +48,7 @@ export default function PreparedImage(props: Props) {
   if (!largest) {
     const { media: _media, ...legacy } = props;
     void _media;
-    return <Image {...legacy} alt={props.alt} />;
+    return <Image {...legacy} src={displayImage(src)} alt={props.alt} unoptimized />;
   }
   const fallback = media.variants.find(variant => variant.role === 'fallback') ?? largest;
   const eager = props.preload || props.priority || props.loading === 'eager';
@@ -43,9 +57,9 @@ export default function PreparedImage(props: Props) {
     : props.style;
   return (
     <picture>
-      <source type="image/webp" srcSet={variants.map(variant => `${variant.url} ${variant.width}w`).join(', ')} sizes={props.sizes ?? '100vw'} />
+      <source type="image/webp" srcSet={variants.map(variant => `${displayImage(variant.url)} ${variant.width}w`).join(', ')} sizes={props.sizes ?? '100vw'} />
       {/* Prepared assets bypass a second runtime image transformation. */}
-      <img src={fallback.url} alt={props.alt} width={props.fill ? fallback.width : props.width}
+      <img src={displayImage(fallback.url)} alt={props.alt} width={props.fill ? fallback.width : props.width}
         height={props.fill ? fallback.height : props.height} style={style} className={props.className}
         loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'auto'}
         onLoad={props.onLoad} onError={props.onError} onClick={props.onClick} title={props.title} id={props.id} />
