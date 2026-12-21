@@ -1,3 +1,4 @@
+import { searchPreview } from "@/lib/search-preview";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,12 +11,10 @@ const title = `${pageName} | Axis Design Studio`;
 const description = "أكسيس ديزاين ستوديو للتصميم الداخلي والمعماري في السعودية. شاهد أعمالنا في الرياض والطائف وتواصل على واتساب لحجز استشارة.";
 const portfolioMedia = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/null";
 
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  alternates: { canonical: path },
-  openGraph: { title, description, url: path, siteName: "Axis Design Studio", locale: "ar_SA" },
-};
+const cover = `${portfolioMedia}/1783842344257-2.jpg`;
+export const metadata: Metadata = searchPreview(
+  path, title, description, cover, "تصميم داخلي لفيلا من أعمال أكسيس في الرياض", "ar_SA",
+);
 
 const breadcrumbs = [
   { name: "الرئيسية", path: "/" },
@@ -32,6 +31,8 @@ const pageSchema = {
       name: pageName,
       url,
       description,
+      inLanguage: "ar-SA",
+      image: cover,
       isPartOf: { "@id": `${siteUrl}/#website` },
       breadcrumb: { "@id": breadcrumbId },
       mainEntity: {
@@ -85,7 +86,7 @@ export default function SaudiArabiaPage() {
             </a>
           </div>
           <figure className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
-            <Image src={`${portfolioMedia}/1783842344257-2.jpg`} alt="تصميم داخلي لفيلا من أعمال أكسيس في الرياض"
+            <Image src={cover} alt="تصميم داخلي لفيلا من أعمال أكسيس في الرياض"
               fill sizes="(min-width: 1280px) 600px, (min-width: 768px) 52vw, 100vw"
               fetchPriority="high" className="object-cover" />
           </figure>

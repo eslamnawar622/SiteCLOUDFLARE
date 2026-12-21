@@ -1,3 +1,5 @@
+import { searchPreview } from "@/lib/search-preview";
+import { optimizedMediaUrl } from "@/lib/optimized-media";
 import { socialProfiles } from "@/lib/social-profiles";
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site-seo";
@@ -18,12 +20,11 @@ const mohamedProfile = "https://eg.linkedin.com/in/mohamed-nawar-53b822399";
 const description = "أكسيس ديزاين ستوديو مكتب تصميم داخلي ومعماري في الإسكندرية يخدم مصر والسعودية والخليج. تصفّح مشاريع الفلل والمجالس والمطاعم وخدمات التشطيب وتصنيع الأثاث.";
 const alternateNames = ["أكسيس ديزاين ستوديو", "Axis Studio", "أكسيس ستوديو"];
 
-export const metadata: Metadata = {
-  title: { absolute: title },
-  description,
-  alternates: { canonical: "/" },
-  openGraph: { title, description, url: "/", siteName: "Axis Design Studio" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSettings();
+  const poster = optimizedMediaUrl(settings?.heroDesktopMedia?.posterUrlDesktop || settings?.heroDesktopPosterUrl);
+  return searchPreview("/", title, description, poster || "/icon.png", "Axis Design Studio | أكسيس ديزاين ستوديو");
+}
 
 const siteSchema = (whatsappNumber?: string) => ({
   "@context": "https://schema.org",
@@ -34,6 +35,7 @@ const siteSchema = (whatsappNumber?: string) => ({
       name: "Axis Design Studio",
       alternateName: alternateNames,
       url: siteUrl,
+      inLanguage: "ar",
       publisher: { "@id": `${siteUrl}/#organization` },
     },
     {
@@ -43,6 +45,7 @@ const siteSchema = (whatsappNumber?: string) => ({
       name: title,
       description,
       isPartOf: { "@id": `${siteUrl}/#website` },
+      inLanguage: "ar",
       about: { "@id": `${siteUrl}/#organization` },
     },
     {
@@ -58,12 +61,14 @@ const siteSchema = (whatsappNumber?: string) => ({
         width: 192,
         height: 192,
       },
+      address: { "@type": "PostalAddress", addressLocality: "الإسكندرية", addressCountry: "EG" },
       areaServed: ["Saudi Arabia", "United Arab Emirates", "Egypt", "Lebanon", "Syria"].map(name => ({
         "@type": "Country", name,
       })),
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",
+        availableLanguage: "ar",
         telephone: `+${normalizeWhatsAppNumber(whatsappNumber)}`,
         url: buildWhatsAppLink(whatsappNumber),
       },

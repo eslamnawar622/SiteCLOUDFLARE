@@ -1,3 +1,4 @@
+import { projectSearchTitle, searchPreview } from "@/lib/search-preview";
 import CatalogSchema from "@/components/shared/CatalogSchema";
 import { galleryDescriptions } from "@/lib/gallery-descriptions";
 import type { Metadata } from "next";
@@ -18,15 +19,15 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   const project = await getProject(slug);
   if (!project) return { robots: { index: false } };
 
-  const name = project.title.trim();
-  const context = project.location?.trim().replace("السعوديه", "السعودية").replace("مكه المكرمه", "مكة المكرمة");
-  const title = context && !name.includes(context) ? `${name} – ${context}` : name;
+  const title = projectSearchTitle(project.title, project.location);
   const summary = project.shortDescription?.trim() || project.description?.trim();
-  return {
-    title,
-    description: summary && summary.length > 20 && summary !== name ? summary : `${title}. شاهد صور المشروع وتفاصيل التصميم من أكسيس ديزاين ستوديو واحجز استشارة.`,
-    alternates: { canonical: catalogDetailPath("projects", project.slug) },
-  };
+  const [cover] = galleryDescriptions([project.mainImage], title);
+  const description = summary && summary.length > 20 && summary !== title
+    ? summary
+    : [title, cover !== title ? cover : "", "شاهد صور المشروع وتفاصيل التصميم من أكسيس ديزاين ستوديو."].filter(Boolean).join(". ");
+  return searchPreview(
+    catalogDetailPath("projects", project.slug), title, description, project.mainImage, cover,
+  );
 }
 
 export default async function ProjectDetailPage({

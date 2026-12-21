@@ -1,3 +1,4 @@
+import { searchPreview } from "@/lib/search-preview";
 import CatalogSchema from "@/components/shared/CatalogSchema";
 import { galleryDescriptions } from "@/lib/gallery-descriptions";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -24,11 +25,13 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   const context = product.category?.trim();
   const title = context && !name.includes(context) ? `${name} – ${context}` : name;
   const summary = product.shortDescription?.trim() || product.description?.trim();
-  return {
-    title,
-    description: summary && summary.length > 20 && summary !== name ? summary : `${title}. تصفّح صور المنتج من أكسيس ديزاين ستوديو وتواصل معنا للاستفسار والطلب.`,
-    alternates: { canonical: catalogDetailPath("products", product.slug) },
-  };
+  const [cover] = galleryDescriptions([product.mainImage], title);
+  const description = summary && summary.length > 20 && summary !== title
+    ? summary
+    : [title, cover !== title ? cover : "", "تصفّح صور المنتج ومقاساته وتواصل مع أكسيس ديزاين ستوديو للاستفسار عن الطلب."].filter(Boolean).join(". ");
+  return searchPreview(
+    catalogDetailPath("products", product.slug), title, description, product.mainImage, cover,
+  );
 }
 
 export default async function ProductDetailPage({

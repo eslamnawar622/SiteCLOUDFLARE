@@ -1,12 +1,13 @@
+import { searchPreview } from "@/lib/search-preview";
 import type { Metadata } from "next";
 import { jsonLd, siteUrl } from "@/lib/site-seo";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "خدمات التصميم الداخلي والمعماري والتشطيبات",
-  description: "تعرّف على خدمات أكسيس ديزاين ستوديو في التصميم الداخلي والمخططات المعمارية والتشطيبات وتصميم الأثاث. شوف نماذج من أعمالنا واحجز استشارة.",
-  alternates: { canonical: "/services" },
-};
+export const metadata: Metadata = searchPreview(
+  "/services", "مكتب تصميم داخلي ومعماري في الإسكندرية",
+  "تعرّف على خدمات أكسيس ديزاين ستوديو في مصر والسعودية، من المخططات المعمارية والتصميم الداخلي ثلاثي الأبعاد إلى التشطيبات وتصنيع الأثاث.",
+  "/media/hero-desktop-poster.eae8be3b747f.jpg", "تصميم داخلي من أعمال أكسيس ديزاين ستوديو",
+);
 
 const services = [
   {

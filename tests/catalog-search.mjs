@@ -48,3 +48,19 @@ test('reviewed descriptions follow assets when reordered and never transfer to r
   assert.match(second,/مجلس/);
   assert.equal(galleryDescriptions([known],'عنوان')[0],second);
 });
+
+const { searchPreview, projectSearchTitle } = load('lib/search-preview.ts', {'./site-seo': seo});
+
+test('search titles use the city once and keep other project locations intact', () => {
+  assert.equal(projectSearchTitle('تصميم داخلي فيلا', 'السعوديه - الرياض'), 'تصميم داخلي لفيلا في الرياض');
+  assert.equal(projectSearchTitle('مجلس في الطائف', 'السعودية - الطائف'), 'مجلس في الطائف');
+  assert.equal(projectSearchTitle('مسكن', 'الإسكندرية'), 'مسكن – الإسكندرية');
+});
+
+test('share cards use absolute public images, one brand and a matching canonical', () => {
+  const meta = searchPreview('/projects', 'Axis Design Studio', 'وصف', '/cover.jpg', 'فيلا');
+  assert.equal(meta.title.absolute, 'Axis Design Studio');
+  assert.equal(meta.openGraph.url, meta.alternates.canonical);
+  assert.equal(meta.openGraph.images[0].url, seo.siteUrl + '/cover.jpg');
+  assert.equal(searchPreview('/', 'عمل', 'وصف', 'https://example.org/a?secret=1', '').openGraph.images, undefined);
+});
