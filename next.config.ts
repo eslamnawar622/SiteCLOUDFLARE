@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   experimental: { cpus: 1 },
   async redirects() {
     // Consolidate public pages only. Keep preview deployments, admin, API and assets independent.
-    return ["/", "/services", "/saudi-arabia", "/projects/:path*", "/products/:path*"].map(source => ({
+    return ["/", "/services", "/saudi-arabia", "/projects", "/projects/:slug", "/products", "/products/:slug"].map(source => ({
       source,
       has: [{ type: "host" as const, value: "axis-design-studio\\.vercel\\.app" }],
       destination: "https://www.axisdesigns-studio.com" + source,
