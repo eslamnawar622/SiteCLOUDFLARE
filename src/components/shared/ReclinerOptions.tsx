@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ModelPicture, useRecliner } from "./ReclinerPreview";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { extras, extraPrice, models, quote, suggestions } from "@/lib/recliner";
@@ -10,7 +11,8 @@ export default function ReclinerOptions({base, phone, intro}: {
   base: number; phone: string; intro: string;
 }) {
   const {type,setType,ids,setIds}=useRecliner();
-  const order = quote(base, type, ids);
+  const [request, setRequest] = useState("");
+  const order = quote(base, type, ids, request);
   return <div id="recliner-options" className="space-y-5">
     <fieldset>
       <legend className="mb-2 font-semibold">اختر نوع الكرسي</legend>
@@ -20,7 +22,10 @@ export default function ReclinerOptions({base, phone, intro}: {
             <input type="radio" className="sr-only" name="model" checked={type === i} onChange={() => setType(i)} />
             <span className="block font-bold">{model.name}</span>
             <ModelPicture index={i} />
-            <span className="text-sm whitespace-nowrap">{sar(model.price)}</span>
+            <span className="flex justify-center items-baseline flex-wrap gap-x-1 mt-1 font-extrabold">
+              <bdi className="text-[clamp(1.2rem,5.6vw,1.625rem)] leading-tight">{model.price.toLocaleString("ar-SA")}</bdi>
+              <span className="text-sm">ر.س</span>
+            </span>
           </label>
         ))}
       </div>
@@ -33,7 +38,7 @@ export default function ReclinerOptions({base, phone, intro}: {
           <input type="checkbox" className="size-5 accent-primary" checked={ids.includes(i)}
             onChange={() => setIds(prev => prev.includes(i) ? prev.filter(id => id !== i) : [...prev,i])} />
           <span className="grow">{name}</span>
-          <span className="text-sm text-text-secondary">+ {sar(extraPrice)}</span>
+          <span className="font-bold text-text-primary">+ {sar(extraPrice)}</span>
         </label>
       ))}
     </fieldset>
@@ -48,11 +53,25 @@ export default function ReclinerOptions({base, phone, intro}: {
       </div>
       <p className="mt-2 text-sm text-text-secondary">الاقتراح يحدّد الإضافات أعلاه ويمكنك تعديلها.</p>
     </div>
-    <div aria-live="polite" aria-atomic="true">
-      <div className="flex items-center justify-between gap-2 font-bold text-xl">
-        <span>الإجمالي</span><span>{sar(order.total)}</span>
+    <div>
+      <label htmlFor="custom-extra" className="font-semibold">تحتاج إضافة أخرى؟ <span className="text-sm font-normal">(اختياري)</span></label>
+      <textarea id="custom-extra" value={request} maxLength={200} rows={2}
+        onChange={event => setRequest(event.target.value)} aria-describedby="custom-extra-help"
+        className="mt-2 block w-full rounded-xl border border-border bg-surface-raised p-3 focus:outline-primary"
+        placeholder="اكتب الإضافة التي ترغب فيها هنا" />
+      <p id="custom-extra-help" className="mt-1 text-sm text-text-secondary">نؤكد لك إمكانية تنفيذها وسعرها عبر واتساب.</p>
+    </div>
+    <div aria-live="polite" aria-atomic="true" className="rounded-xl bg-surface-raised border border-border p-4">
+      <div className="flex justify-between gap-2">
+        <span>كرسي {order.model.name}</span><bdi>{sar(order.model.price)}</bdi>
       </div>
-      <p className="text-sm text-text-secondary mt-1">السعر لا يشمل التغليف والشحن.</p>
+      {order.selected.map(name => <div key={name} className="flex justify-between gap-2 mt-1 text-text-secondary">
+        <span>{name}</span><span>+ {sar(extraPrice)}</span>
+      </div>)}
+      <div className="flex items-center justify-between gap-2 font-bold text-xl border-t border-border pt-3 mt-3">
+        <span>الإجمالي</span><strong className="text-2xl sm:text-3xl font-extrabold text-primary">{sar(order.total)}</strong>
+      </div>
+      <p className="text-sm text-text-secondary mt-1">{order.custom ? "الإجمالي لا يشمل الطلب الخاص أو التغليف أو الشحن." : "السعر لا يشمل التغليف والشحن."}</p>
     </div>
     <a className="block bg-primary text-white text-center rounded-full py-3 font-semibold hover:bg-primary-dark"
        href={buildWhatsAppLink(phone, intro + "\n" + order.message)} target="_blank" rel="noopener noreferrer">

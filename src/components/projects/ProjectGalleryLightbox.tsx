@@ -9,6 +9,7 @@ import ImageMagnifier from "./ImageMagnifier";
 
 interface ProjectGalleryLightboxProps {
   productDetails?: React.ReactNode;
+  previewPrice?: number;
   galleryHeading?: string;
   diagram?: string;
   mainImage: string;
@@ -23,6 +24,7 @@ interface ProjectGalleryLightboxProps {
 
 export default function ProjectGalleryLightbox({
   productDetails,
+  previewPrice,
   diagram,
   galleryHeading = "صور المشروع",
   mainImage,
@@ -89,7 +91,7 @@ export default function ProjectGalleryLightbox({
       <SelectionProvider>
       <div className={productDetails ? "grid lg:grid-cols-[1.25fr_1fr] gap-6 lg:gap-10 mb-10" : "contents"}>
       <div className={productDetails ? "recliner-visual self-start sticky top-20 lg:top-24 z-10 bg-surface" : "relative mb-6"}>
-        {preview ? <ReclinerPreview media={preview} /> : <ImageMagnifier
+        {preview ? <ReclinerPreview media={preview} base={previewPrice} /> : <ImageMagnifier
           src={mainImage}
           media={galleryMedia?.find(media => media.url === mainImage)}
           alt={descriptions?.[0] || title}

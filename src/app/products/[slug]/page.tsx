@@ -69,6 +69,7 @@ export default async function ProductDetailPage({
         </Link>
 
         <ProjectGalleryLightbox
+          previewPrice={recliner ? product.price : undefined}
           productDetails={recliner ? (
             <div className="min-w-0">
               <h1 className="text-3xl font-bold text-text-primary mb-5">{product.name}</h1>

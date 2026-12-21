@@ -62,7 +62,7 @@ export default function ProductsGrid({ products }: { products: Product[] }) {
                   {product.name}
                 </h3>
                 {product.price && (
-                  <p className="text-primary font-bold mb-2">
+                  <p className="text-primary font-extrabold text-2xl mb-2">
                     {product.slug === reclinerSlug ? "يبدأ من " : ""}{product.price.toLocaleString("ar-SA")} ر.س
                   </p>
                 )}

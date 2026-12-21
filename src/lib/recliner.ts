@@ -14,15 +14,16 @@ export function models(base: number) {
   ];
 }
 
-export function quote(base: number, index: number, ids: number[]) {
+export function quote(base: number, index: number, ids: number[], request = "") {
   const model = models(base)[index];
   const selected = extras.filter((_, i) => ids.includes(i));
   const total = model.price + selected.length * extraPrice;
+  const custom = request.trim().slice(0, 200);
   const message = [
     model.name + " بسعر " + model.price + " ريال",
     selected.length ? "الإضافات المطلوبة " + selected.join("، ") : "بدون إضافات",
-    "الإجمالي قبل التغليف والشحن " + total + " ريال",
+    ...(custom ? ["طلب خاص للتسعير منفصلًا", custom, "إجمالي الكرسي والإضافات المحددة فقط " + total + " ريال", "كم سعر الطلب الخاص؟"] : ["الإجمالي قبل التغليف والشحن " + total + " ريال"]),
     "كم تكلفة التغليف والشحن؟",
   ].join("\n");
-  return {model, selected, total, message};
+  return {model, selected, total, message, custom};
 }

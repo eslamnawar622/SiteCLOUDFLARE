@@ -2859,3 +2859,13 @@ Changed paths in this release
 - src/components/shared/ReclinerOptions.tsx
 - src/components/shared/ReclinerPreview.tsx
 - docs/WORK_LOG.md
+
+2026-12-21 Dell G15 Linux post-release confirmation for 7e88b02bd81d5eb49ca32cc9f30dfd42cf7628cb. Both axisherophone-8572 deployments passed (axis-design-studio GV6xHDvmNXyCXpru2RS42YhA8jHC, site-cloudflare BkuhZd77GBPYGWNeAmG8Ayh4Zfkt). Verified published 390px electric plus phone and USB SAR 2100 and 1280px massage plus all extras SAR 2500, matching inquiry URLs, gallery, schema and catalog.
+
+## 2026-12-21 | Dell G15 Linux | Recliner price clarity and special requests
+
+Owner requested a prominent price and separately quoted custom extras. Larger model prices, a live total on the chair preview and a line-by-line summary use the same base and selected accessories. A 200-character optional note is carried in the WhatsApp draft without changing the numeric total. No message is sent by the site.
+
+Typecheck, changed-file lint, production build, 16 catalog/domain/directory tests, 91 media tests passed, optional workerd test skipped. Checked 320, 390 and 1280 px layouts, the 11 CDN images, three SAR offers and a custom side pocket entered then removed. Electric with phone holder and USB remained SAR 2100. No live inquiry sent.
+
+Files: src/app/products/[slug]/page.tsx, src/components/home/ProductsGrid.tsx, src/components/projects/ProjectGalleryLightbox.tsx, src/components/shared/ReclinerOptions.tsx, src/components/shared/ReclinerPreview.tsx, src/lib/recliner.ts, tests/catalog-search.mjs, docs/WORK_LOG.md.

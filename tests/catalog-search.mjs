@@ -108,3 +108,12 @@ test('three recliner offers, all add-on combinations and inquiries use the same 
     }
   }
 });
+
+test('custom requests are quoted separately and kept in the inquiry only', () => {
+  const requested = recliner.quote(1600, 1, [0], '  جيب جانبي & مسند  ');
+  assert.equal(requested.total, 2000);
+  assert.match(requested.message, /جيب جانبي & مسند/);
+  assert.match(requested.message, /للتسعير منفصلًا/);
+  assert.equal(recliner.quote(1600, 1, [0], '  ').message, recliner.quote(1600, 1, [0]).message);
+  assert.equal(recliner.quote(1600, 0, [], 'س'.repeat(220)).custom.length, 200);
+});

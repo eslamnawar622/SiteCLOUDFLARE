@@ -4,7 +4,7 @@ import {createContext, useContext, useId, useRef, useState, type ReactNode} from
 import {Hand, Zap, Waves} from "lucide-react";
 import Image from "./PreparedImage";
 import type {MediaResult} from "@/lib/media/types";
-import {extras, models} from "@/lib/recliner";
+import {extras, models, quote} from "@/lib/recliner";
 
 function useSelection() {
   const [type,setType] = useState(0);
@@ -97,13 +97,16 @@ function Scene({media}:{media:MediaResult}) {
   </div>;
 }
 
-export default function ReclinerPreview({media}:{media:MediaResult}) {
+export default function ReclinerPreview({media,base}:{media:MediaResult; base?:number}) {
   const {type,ids}=useRecliner();
   const modal=useRef<HTMLDialogElement>(null);
   const summary=[models(0)[type].name,...extras.filter((_,i)=>ids.includes(i))].join("، ");
   return <>
-    <button type="button" className="block w-full cursor-zoom-in" aria-label={"تكبير المعاينة، "+summary} onClick={()=>modal.current?.showModal()}>
+    <button type="button" className="relative block w-full cursor-zoom-in" aria-label={"تكبير المعاينة، "+summary} onClick={()=>modal.current?.showModal()}>
       <Scene media={media}/>
+      {base !== undefined && <span aria-hidden="true" className="absolute bottom-2 left-2 flex items-center gap-2 rounded-lg bg-[#171533]/95 px-3 py-1 text-sm text-white">
+        الإجمالي <strong className="text-xl sm:text-2xl font-extrabold">{quote(base,type,ids).total.toLocaleString("ar-SA")} ر.س</strong>
+      </span>}
     </button>
     <p className="text-xs leading-5 mt-1 text-text-secondary">معاينة توضيحية، قد يختلف شكل الإضافات ومكان تركيبها.</p>
     <dialog ref={modal} className="m-auto w-[min(94vw,105vh)] rounded-xl bg-surface-raised p-2 text-text-primary backdrop:bg-black/80">
