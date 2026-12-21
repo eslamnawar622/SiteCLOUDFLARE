@@ -1,12 +1,16 @@
 "use client";
 
+import ReclinerShowcase from "./ReclinerShowcase";
 import { reclinerSlug } from "@/lib/recliner";
 import Image from "@/components/shared/PreparedImage";
 import Link from "next/link";
 import FadeInWhenVisible from "@/components/shared/FadeInWhenVisible";
 import type { Product } from "@/types/product";
 
-export default function ProductsGrid({ products }: { products: Product[] }) {
+export default function ProductsGrid({ products, eager = false }: { products: Product[]; eager?: boolean }) {
+  if (products.length === 1 && products[0].slug === reclinerSlug) {
+    return <ReclinerShowcase key={products[0].mainImage} product={products[0]} eager={eager} />;
+  }
   return (
     <div className={products.length === 1 ? "mx-auto max-w-lg" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"}>
       {products.map((product, index) => {

@@ -2887,3 +2887,13 @@ Files: src/components/shared/ReclinerPreview.tsx, src/components/shared/PoweredF
 Unified the powered footrest state, controls and model description for electric and massage. Verified on the previous public page that massage lacked the footrest. Local 1280+ and 390px browser checks confirmed unchanged extended geometry from electric to massage, all three accessories retained at SAR 2500, fold control, manual reset and direct manual-to-massage extension. Production build, types, changed-file lint, catalog audit, 16 catalog/domain/directory and 91 media tests passed with one optional skip. Cover and public catalog layout unchanged.
 
 Files: src/components/shared/ReclinerPreview.tsx, src/components/shared/ReclinerOptions.tsx, docs/WORK_LOG.md.
+
+2026-12-21 Dell G15 Linux | SiteCLOUDFLARE 0bf9e9585b4cef4ffde0b00789cb681ddcc878e4 deployed to both Vercel projects. Verified live electric to massage with all extras retained and unchanged extended footrest geometry at SAR 2500. Three unpublished catalog proposals tested locally at .expo/portfolio-private/legacy/ideas/index.html on desktop and mobile. Await owner choice before changing the green cover or catalog layout.
+
+## 2026-12-21 | Dell G15 Linux | Brown recliner showcase
+
+Owner chose the first split layout with the warm brown cover. Selected the existing ready brown asset via authenticated product admin, retained all 11 images including green and kept dimensions second. The home and catalog use the current CMS cover plus reviewed responsive thumbnails. The configurator keeps its calibrated beige photo. Existing multi-product pagination remains unchanged.
+
+Desktop and 390px manual checks verified thumbnail switching, CTA navigation and the three model prices. Removed homepage floating rail interference while the mobile showcase is in view. Catalog share image is brown. Production build, changed-file lint, typecheck, 16 catalog/domain/directory tests and 91 media tests passed, one optional workerd integration skipped. No new media processing.
+
+Paths: src/app/globals.css, src/app/products/page.tsx, src/components/home/ProductsGrid.tsx, src/components/home/ReclinerShowcase.tsx, docs/WORK_LOG.md.

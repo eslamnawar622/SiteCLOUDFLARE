@@ -1017,7 +1017,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 /* Keep the model selectors and prices clear of the floating rail. */
 @media (max-width: 1199px) {
-  body:has(#recliner-options) .site-social-links {
+  body:has(#recliner-options, .recliner-catalog) .site-social-links {
     position: static;
     translate: none;
     transform: none;
@@ -1028,7 +1028,7 @@ h1, h2, h3, h4, h5, h6 {
     border-radius: 0;
     box-shadow: none;
   }
-  body:has(#recliner-options) footer { order: 2; }
+  body:has(#recliner-options, .recliner-catalog) footer { order: 2; }
 }
 
 @media (max-width: 1023px) {
@@ -1038,4 +1038,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 @media (max-height: 580px) {
   .recliner-visual { position: relative; top: auto; }
+}
+
+@media (max-width: 1199px) {
+  body:has(article[data-clear-social]) .site-social-links:not(:focus-within) {
+    visibility: hidden;
+  }
 }
