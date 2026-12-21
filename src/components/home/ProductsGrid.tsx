@@ -1,5 +1,6 @@
 "use client";
 
+import { reclinerSlug } from "@/lib/recliner";
 import Image from "@/components/shared/PreparedImage";
 import Link from "next/link";
 import FadeInWhenVisible from "@/components/shared/FadeInWhenVisible";
@@ -62,7 +63,7 @@ export default function ProductsGrid({ products }: { products: Product[] }) {
                 </h3>
                 {product.price && (
                   <p className="text-primary font-bold mb-2">
-                    {product.price.toLocaleString("ar-SA")} ر.س
+                    {product.slug === reclinerSlug ? "يبدأ من " : ""}{product.price.toLocaleString("ar-SA")} ر.س
                   </p>
                 )}
                 <p className="text-sm text-text-secondary leading-relaxed line-clamp-2">

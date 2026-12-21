@@ -1,6 +1,8 @@
+import ReclinerOptions from "@/components/shared/ReclinerOptions";
+import { reclinerSlug } from "@/lib/recliner";
 import { searchPreview } from "@/lib/search-preview";
 import CatalogSchema from "@/components/shared/CatalogSchema";
-import { galleryDescriptions } from "@/lib/gallery-descriptions";
+import { galleryDescriptions, reclinerDiagram } from "@/lib/gallery-descriptions";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -48,6 +50,7 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const recliner = product.slug === reclinerSlug;
   const whatsappMessage = inquirySettings.messageTemplate.replace(
     "{productName}",
     product.name
@@ -66,6 +69,14 @@ export default async function ProductDetailPage({
         </Link>
 
         <ProjectGalleryLightbox
+          productDetails={recliner ? (
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold text-text-primary mb-5">{product.name}</h1>
+              <ReclinerOptions base={product.price} phone={inquirySettings.whatsappNumber} intro={whatsappMessage} />
+            </div>
+          ) : undefined}
+          diagram={recliner ? reclinerDiagram : undefined}
+          galleryHeading="صور المنتج"
           mainImage={product.mainImage}
           gallery={product.gallery || []}
           galleryMedia={product.galleryMedia}
@@ -80,6 +91,7 @@ export default async function ProductDetailPage({
         />
 
         <div className="mb-8 mt-6">
+          {!recliner && <>
           <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-3">
             {product.name}
           </h1>
@@ -94,12 +106,13 @@ export default async function ProductDetailPage({
               </>
             )}
           </div>
+          </>}
           <p className="text-text-secondary leading-relaxed text-lg whitespace-pre-line">
             {product.description || product.shortDescription}
           </p>
         </div>
 
-        <div className="mt-16 text-center bg-primary rounded-2xl p-10">
+        {!recliner && <div className="mt-16 text-center bg-primary rounded-2xl p-10">
           <h3 className="text-2xl font-semibold text-white mb-3">
             عجبك المنتج؟
           </h3>
@@ -114,7 +127,7 @@ export default async function ProductDetailPage({
           >
             {inquirySettings.buttonText}
           </a>
-        </div>
+        </div>}
       </div>
     </div>
   );

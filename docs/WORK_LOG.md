@@ -2823,3 +2823,26 @@ src/lib/use-site-image.ts
 tests/catalog-search.mjs
 tests/media-backend-input.mjs
 ```
+
+## 2026-12-21 | Dell G15 Linux | Recliner model selection
+
+Verified direct delivery release ae4df827fb0e10e278081133c223b93f089190eb on both axisherophone-8572 Vercel projects (EYhNc3tQLb4yiFi7zJ7hCwWay3G2 and ETK1jFgh3SfvPsNowv5ymmCjqpKX). Production returned 93 distinct canonical pages, none linked to the Vercel image transformer. A historical optimizer URL remained a cache HIT. Both retired detail pages returned 404. Verified muted hero playback in desktop and mobile viewports.
+
+Owner superseded SAR 2000 with SAR 1600 manual, 1900 electric and 2200 massage. The CMS controls the manual price. Model increments are SAR 300 and 600. Three optional accessories cost SAR 100 each. Packaging and shipping excluded. Presets replace selections, individual toggles remain available, and the inquiry link reflects the selected model and total. One CMS item and a diagram button bound to the verified image URL.
+
+Production build, typecheck, lint, 15 catalog/domain/directory tests including all 24 combinations, and 91 media checks passed. One optional workerd test skipped. No Firestore permission changes. No WhatsApp message sent.
+
+Changed paths
+
+```
+src/app/products/[slug]/page.tsx
+src/components/home/ProductsGrid.tsx
+src/components/projects/ProjectGalleryLightbox.tsx
+src/components/shared/CatalogSchema.tsx
+src/components/shared/ReclinerOptions.tsx
+src/lib/gallery-descriptions.ts
+src/lib/recliner.ts
+tests/catalog-search.mjs
+```
+
+Saved all 11 images (55 prepared outputs) in the existing product, diagram second. Verified via the signed-in editor, readback and local detail. Desktop selection of electric and phone accessories gave SAR 2100 including both named accessories in the unsent WhatsApp link. Initial mobile review found a floating social rail overlapping the leftmost model. Scoped the in-flow layout to this configurator below 1200 px in src/app/globals.css and src/components/shared/SocialSidebar.tsx.

@@ -1,6 +1,8 @@
 // Match reviewed assets by URL, never by gallery order. New uploads use the title fallback.
 const origin = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/null/";
+export const reclinerDiagram = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/media/v1/5657ea37-48c3-49d7-85f1-cb39d14b421f/image-1600.webp";
 const descriptions = new Map<string, string>([
+  [reclinerDiagram, "مقاسات كرسي ليزي بوي، عرض ٩٠ سم وعمق ٨٢ سم وارتفاع ١١٠ سم"],
   [origin + "1783843017877-1.jpg", "مجلس كلاسيكي بثريات وكَنَب متقابل على جانبي سجادة مزخرفة"],
   [origin + "1783843019467-2.jpg", "واجهة المجلس وطاولات الضيافة أمام أريكة طويلة"],
   [origin + "1783843021082-3.jpg", "لوحة جدارية فوق كنبة المجلس وطاولة وسط بمقاعد خضراء"],

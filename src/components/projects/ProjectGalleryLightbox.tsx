@@ -7,6 +7,9 @@ import { X, ChevronRight, ChevronLeft } from "lucide-react";
 import ImageMagnifier from "./ImageMagnifier";
 
 interface ProjectGalleryLightboxProps {
+  productDetails?: React.ReactNode;
+  galleryHeading?: string;
+  diagram?: string;
   mainImage: string;
   gallery: string[];
   galleryMedia?: MediaResult[];
@@ -18,6 +21,9 @@ interface ProjectGalleryLightboxProps {
 }
 
 export default function ProjectGalleryLightbox({
+  productDetails,
+  diagram,
+  galleryHeading = "صور المشروع",
   mainImage,
   gallery,
   galleryMedia,
@@ -30,6 +36,7 @@ export default function ProjectGalleryLightbox({
   // بناء قائمة موحدة: الصورة الرئيسية الأول، وباقي صور الجاليري من غيرها لو مكررة
   const images = [mainImage, ...gallery.filter((url) => url !== mainImage)];
 
+  const diagramIndex = diagram ? images.indexOf(diagram) : -1;
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{x:number;y:number} | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -78,35 +85,48 @@ export default function ProjectGalleryLightbox({
   return (
     <>
       {/* الصورة الرئيسية */}
-      <div className="relative mb-6">
+      <div className={productDetails ? "grid lg:grid-cols-[1.25fr_1fr] gap-6 lg:gap-10 mb-10" : "contents"}>
+      <div className={productDetails ? "relative self-start lg:sticky lg:top-24" : "relative mb-6"}>
         <ImageMagnifier
           src={mainImage}
           media={galleryMedia?.find(media => media.url === mainImage)}
           alt={descriptions?.[0] || title}
-          className="w-full aspect-[16/9] rounded-2xl"
-          sizes="100vw"
+          className={productDetails ? "w-full aspect-[4/3] rounded-2xl" : "w-full aspect-[16/9] rounded-2xl"}
+          imgClassName={productDetails ? "object-contain" : "object-cover"}
+          sizes={productDetails ? "(min-width: 1024px) 560px, 100vw" : "100vw"}
           priority
           zoom={magnifierZoom}
           lensSize={magnifierSize}
           onClick={() => openLightbox(0)}
         />
-        {badgeText && (
+        {diagramIndex >= 0 && (
+          <button type="button" onClick={() => openLightbox(diagramIndex)}
+            className="w-full flex justify-between flex-wrap items-center gap-2 py-3 text-sm text-text-primary">
+            <span>العرض ٩٠ × العمق ٨٢ × الارتفاع ١١٠ سم</span>
+            <span className="underline underline-offset-4 text-primary font-semibold">عرض رسم المقاسات</span>
+          </button>
+        )}
+        {!productDetails && badgeText && (
           <div className="absolute z-10 top-4 right-4 bg-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-medium">
             {badgeText}
           </div>
         )}
       </div>
 
+      {productDetails}
+      </div>
+
       {/* جاليري الصور الفرعية */}
       {images.length > 1 && (
         <div>
           <h2 className="text-xl font-semibold text-text-primary mb-4">
-            صور المشروع
+            {galleryHeading}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {images.slice(1).map((url, index) => (
               <ImageMagnifier
                 key={index}
+                imgClassName={productDetails ? "object-contain" : "object-cover"}
                 src={url}
                 media={galleryMedia?.find(media => media.url === url)}
                 alt={descriptions?.[index + 1] || `${title} - صورة ${index + 2}`}

@@ -79,7 +79,7 @@ const socialLinks: SocialLink[] = [
 
 export default function SocialSidebar() {
   return (
-    <div className="fixed left-0 top-1/2 -translate-y-1/2 z-[9999] flex flex-col gap-2 bg-surface-raised/90 backdrop-blur-sm py-4 px-2 rounded-r-xl border border-l-0 border-border shadow-lg">
+    <div className="site-social-links fixed left-0 top-1/2 -translate-y-1/2 z-[9999] flex flex-col gap-2 bg-surface-raised/90 backdrop-blur-sm py-4 px-2 rounded-r-xl border border-l-0 border-border shadow-lg">
       {socialLinks.map((item) => {
         const visibilityClass = item.showOnMobile ? "flex" : "hidden md:flex";
         return createElement(

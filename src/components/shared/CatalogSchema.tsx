@@ -1,3 +1,4 @@
+import { models, reclinerSlug } from "@/lib/recliner";
 import type { Project } from "@/types/project";
 import type { Product } from "@/types/product";
 import { catalogDetailPath, catalogImages, jsonLd, siteUrl } from "@/lib/site-seo";
@@ -20,7 +21,9 @@ export default function CatalogSchema({ item }: { item: Product | Project }) {
         ...(product ? {
           "@type": "Product",
           category: item.category || undefined,
-          offers: Number.isFinite(item.price) && item.price >= 0 ? {
+          offers: item.slug === reclinerSlug ? models(item.price).map(model => ({
+            "@type": "Offer", name: model.name, url, price: model.price, priceCurrency: "SAR", seller: organization,
+          })) : Number.isFinite(item.price) && item.price >= 0 ? {
             "@type": "Offer", url, price: item.price, priceCurrency: "SAR", seller: organization,
           } : undefined,
         } : {

@@ -19,8 +19,9 @@ const delivery = load('lib/image-delivery.ts', {
 });
 const seo = load('lib/site-seo.ts', {'./image-delivery': delivery});
 const { galleryDescriptions } = load('lib/gallery-descriptions.ts');
+const recliner = load('lib/recliner.ts');
 const { default: render } = load('components/shared/CatalogSchema.tsx', {
-  '@/lib/site-seo': seo, 'react/jsx-runtime': { jsx: (_, props) => props.dangerouslySetInnerHTML.__html },
+  '@/lib/recliner': recliner, '@/lib/site-seo': seo, 'react/jsx-runtime': { jsx: (_, props) => props.dangerouslySetInnerHTML.__html },
 });
 const base = { slug: 'a b', mainImage: '/photo.jpg', gallery: ['/photo.jpg','https://example.org/p?token=private','data:image/png,foo'] };
 
@@ -91,4 +92,19 @@ test('only retired product slugs are excluded from public lists and detail',()=>
   const {isPublishedProduct}=load('lib/product-visibility.ts');
   const slugs=['product-mrh1imdz','product-mrh1zg6a','lazy-boy-recliner','future'];
   assert.deepEqual(slugs.filter(slug=>isPublishedProduct({slug})),slugs.slice(2));
+});
+
+test('three recliner offers, all add-on combinations and inquiries use the same SAR prices', () => {
+  const [item] = JSON.parse(render({item:{...base,slug:recliner.reclinerSlug,price:1600,name:'كرسي'}}))['@graph'];
+  assert.deepEqual(item.offers.map(o=>o.price),[1600,1900,2200]);
+  for (const [index,offer] of item.offers.entries()) {
+    for (let mask=0; mask<8; mask++) {
+      const ids=[0,1,2].filter(i=>mask & (1<<i));
+      const result=recliner.quote(1600,index,ids.concat(ids));
+      assert.equal(result.total,offer.price+100*ids.length);
+      assert.ok(result.message.includes(offer.name) && result.message.includes(String(result.total)));
+      assert.ok(result.message.includes('قبل التغليف والشحن'));
+      recliner.extras.forEach((label,i)=>assert.equal(result.message.includes(label),ids.includes(i)));
+    }
+  }
 });
