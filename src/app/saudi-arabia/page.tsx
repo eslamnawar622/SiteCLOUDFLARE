@@ -8,13 +8,18 @@ import { buildWhatsAppLink } from "@/lib/whatsapp";
 const path = "/saudi-arabia";
 const pageName = "التصميم الداخلي والمعماري في السعودية";
 const title = `${pageName} | Axis Design Studio`;
-const description = "أكسيس ديزاين ستوديو للتصميم الداخلي والمعماري في السعودية. شاهد أعمالنا في الرياض والطائف وتواصل على واتساب لحجز استشارة.";
+const description = "شاهد مشاريع Axis Design Studio في السعودية، من تصميم فيلا في الرياض إلى مجلس كلاسيكي في الطائف. تواصل مع أكسيس ديزاين ستوديو لحجز استشارة.";
 const portfolioMedia = "https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/null";
 
 const cover = `${portfolioMedia}/1783842344257-2.jpg`;
 export const metadata: Metadata = searchPreview(
   path, title, description, cover, "تصميم داخلي لفيلا من أعمال أكسيس في الرياض", "ar_SA",
 );
+
+const projects = [
+  { slug: "project-mrhb5skf", city: "الرياض", title: "تصميم داخلي لفيلا", image: "1783842342968-1.jpg" },
+  { slug: "project-mrhbiver", city: "الطائف", title: "تصميم مجلس كلاسيكي", image: "1783843017877-1.jpg" },
+];
 
 const breadcrumbs = [
   { name: "الرئيسية", path: "/" },
@@ -35,6 +40,13 @@ const pageSchema = {
       image: cover,
       isPartOf: { "@id": `${siteUrl}/#website` },
       breadcrumb: { "@id": breadcrumbId },
+      mentions: projects.map(project => ({
+        "@type": "CreativeWork",
+        "@id": siteUrl + catalogDetailPath("projects", project.slug) + "#item",
+        name: project.title,
+        url: siteUrl + catalogDetailPath("projects", project.slug),
+        contentLocation: { "@type": "City", name: project.city },
+      })),
       mainEntity: {
         "@type": "Service",
         name: pageName,
@@ -54,11 +66,6 @@ const pageSchema = {
     },
   ],
 };
-
-const projects = [
-  { slug: "project-mrhb5skf", city: "الرياض", title: "تصميم داخلي لفيلا", image: "1783842342968-1.jpg" },
-  { slug: "project-mrhbiver", city: "الطائف", title: "تصميم مجلس كلاسيكي", image: "1783843017877-1.jpg" },
-];
 
 export default function SaudiArabiaPage() {
   return (

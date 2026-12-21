@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = searchPreview(
   "/services", "مكتب تصميم داخلي ومعماري في الإسكندرية",
-  "تعرّف على خدمات أكسيس ديزاين ستوديو في مصر والسعودية، من المخططات المعمارية والتصميم الداخلي ثلاثي الأبعاد إلى التشطيبات وتصنيع الأثاث.",
+  "تعرّف على خدمات أكسيس ديزاين ستوديو في السعودية ومصر، من المخططات المعمارية والتصميم الداخلي ثلاثي الأبعاد إلى التشطيبات وتصنيع الأثاث.",
   "/media/hero-desktop-poster.eae8be3b747f.jpg", "تصميم داخلي من أعمال أكسيس ديزاين ستوديو",
 );
 
@@ -44,7 +44,7 @@ export default function ServicesPage() {
             name: service.title,
             description: service.description,
             provider: { "@id": siteUrl + "/#organization", "@type": "Organization", name: "Axis Design Studio" },
-            areaServed: ["مصر", "السعودية"],
+            areaServed: ["السعودية", "مصر"],
           },
         })),
       }) }} />

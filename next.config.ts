@@ -3,6 +3,15 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: { cpus: 1 },
+  async redirects() {
+    // Consolidate public pages only. Keep preview deployments, admin, API and assets independent.
+    return ["/", "/services", "/saudi-arabia", "/projects/:path*", "/products/:path*"].map(source => ({
+      source,
+      has: [{ type: "host" as const, value: "axis-design-studio\\.vercel\\.app" }],
+      destination: "https://www.axisdesigns-studio.com" + source,
+      permanent: true,
+    }));
+  },
   async headers() {
     return [{ source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },

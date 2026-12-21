@@ -15,15 +15,15 @@ import ConsultationSection from "@/components/home/ConsultationSection";
 import MapWrapper from "@/components/MapWrapper";
 import { getPublicSettings } from "@/lib/public-settings";
 
-const title = "Axis Design Studio | تصميم داخلي ومعماري في مصر والسعودية";
+const title = "Axis Design Studio | تصميم داخلي ومعماري في السعودية ومصر";
 const mohamedProfile = "https://eg.linkedin.com/in/mohamed-nawar-53b822399";
-const description = "أكسيس ديزاين ستوديو مكتب تصميم داخلي ومعماري في الإسكندرية يخدم مصر والسعودية والخليج. تصفّح مشاريع الفلل والمجالس والمطاعم وخدمات التشطيب وتصنيع الأثاث.";
+const description = "الموقع الرسمي لـ Axis Design Studio في السعودية ومصر. شاهد تصميم فيلا بالرياض ومجلس بالطائف ومطعم بمكة المكرمة، واحجز استشارة للتصميم الداخلي والتنفيذ وتصنيع الأثاث.";
 const alternateNames = ["أكسيس ديزاين ستوديو", "Axis Studio", "أكسيس ستوديو"];
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getPublicSettings();
   const poster = optimizedMediaUrl(settings?.heroDesktopMedia?.posterUrlDesktop || settings?.heroDesktopPosterUrl);
-  return searchPreview("/", title, description, poster || "/icon.png", "Axis Design Studio | أكسيس ديزاين ستوديو");
+  return searchPreview("/", title, description, poster || "/icon.png", "Axis Design Studio | أكسيس ديزاين ستوديو", "ar_SA");
 }
 
 const siteSchema = (whatsappNumber?: string) => ({
@@ -54,7 +54,7 @@ const siteSchema = (whatsappNumber?: string) => ({
       name: "Axis Design Studio",
       alternateName: alternateNames,
       url: siteUrl,
-      description,
+      description: "أكسيس ديزاين ستوديو مكتب تصميم داخلي ومعماري في الإسكندرية يقدم خدمات التصميم والتنفيذ وتصنيع الأثاث في السعودية ومصر.",
       logo: {
         "@type": "ImageObject",
         url: `${siteUrl}/icon.png`,
@@ -62,7 +62,7 @@ const siteSchema = (whatsappNumber?: string) => ({
         height: 192,
       },
       address: { "@type": "PostalAddress", addressLocality: "الإسكندرية", addressCountry: "EG" },
-      areaServed: ["Saudi Arabia", "United Arab Emirates", "Egypt", "Lebanon", "Syria"].map(name => ({
+      areaServed: ["Saudi Arabia", "Egypt", "United Arab Emirates", "Lebanon", "Syria"].map(name => ({
         "@type": "Country", name,
       })),
       contactPoint: {
