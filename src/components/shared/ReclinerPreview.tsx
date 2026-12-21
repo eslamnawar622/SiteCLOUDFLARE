@@ -1,15 +1,21 @@
 "use client";
 
 import {createContext, useContext, useId, useRef, useState, type ReactNode} from "react";
+import PoweredFootrest from "./PoweredFootrest";
 import {Hand, Zap, Waves} from "lucide-react";
 import Image from "./PreparedImage";
 import type {MediaResult} from "@/lib/media/types";
 import {extras, models, quote} from "@/lib/recliner";
 
 function useSelection() {
-  const [type,setType] = useState(0);
+  const [type,selectModel] = useState(0);
+  const [extended,setExtended] = useState(false);
+  function setType(index:number) {
+    selectModel(index);
+    setExtended(index === 1);
+  }
   const [ids,setIds] = useState<number[]>([]);
-  return {type,setType,ids,setIds};
+  return {type,setType,ids,setIds,extended,setExtended};
 }
 const Selection = createContext<ReturnType<typeof useSelection> | null>(null);
 export function SelectionProvider({children}:{children:ReactNode}) {
@@ -46,7 +52,7 @@ export function ModelPicture({index}:{index:number}) {
 }
 
 function Scene({media}:{media:MediaResult}) {
-  const {ids,type}=useRecliner();
+  const {ids,type,extended}=useRecliner();
   const id=useId().replace(/:/g,"");
   const paint=(name:string)=>"url(#"+id+name+")";
   return <div className="relative overflow-hidden rounded-xl aspect-[4/3] w-full">
@@ -58,6 +64,7 @@ function Scene({media}:{media:MediaResult}) {
         <radialGradient id={id+"light"}><stop stopColor="#fff9cf" stopOpacity=".95"/><stop offset="1" stopColor="#ffda71" stopOpacity="0"/></radialGradient>
         <radialGradient id={id+"pulse"}><stop stopColor="#ffde8a"/><stop offset=".5" stopColor="#fc6424" stopOpacity=".75"/><stop offset="1" stopColor="#fc6424" stopOpacity="0"/></radialGradient>
       </defs>
+      <PoweredFootrest open={extended}/>
       {type===2 && <g>{[195,278,361].map((y,i)=><g key={y}>{[455,690].map(x=><circle key={x} cx={x+i*28} cy={y} r="73" fill={paint("pulse")}/>)}</g>)}</g>}
       {type!==0 && <g transform="matrix(1 .42 0 1 538 561)">
         <rect width="122" height="74" rx="30" fill={paint("steel")} stroke="#a9a6a2" strokeWidth="4"/>
@@ -98,7 +105,13 @@ function Scene({media}:{media:MediaResult}) {
 }
 
 export default function ReclinerPreview({media,base}:{media:MediaResult; base?:number}) {
-  const {type,ids}=useRecliner();
+  const {type,ids,extended,setExtended}=useRecliner();
+  const control=type===1 ? (
+    <button type="button" className="rounded-full bg-primary text-white px-4 min-h-11 font-bold text-sm hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2"
+      onClick={()=>setExtended(value=>!value)}>
+      {extended ? "طيّ مسند القدمين" : "فتح مسند القدمين"}
+    </button>
+  ) : null;
   const modal=useRef<HTMLDialogElement>(null);
   const summary=[models(0)[type].name,...extras.filter((_,i)=>ids.includes(i))].join("، ");
   return <>
@@ -108,12 +121,16 @@ export default function ReclinerPreview({media,base}:{media:MediaResult; base?:n
         الإجمالي <strong className="text-xl sm:text-2xl font-extrabold">{quote(base,type,ids).total.toLocaleString("ar-SA")} ر.س</strong>
       </span>}
     </button>
-    <p className="text-xs leading-5 mt-1 text-text-secondary">معاينة توضيحية، قد يختلف شكل الإضافات ومكان تركيبها.</p>
+    <div className="flex gap-2 items-center justify-between mt-2">
+      {control}
+      <p className="text-xs leading-5 text-text-secondary flex-1">{type===1 ? "حركة المسند والإضافات توضيحية." : "معاينة توضيحية، قد يختلف شكل الإضافات ومكان تركيبها."}</p>
+    </div>
     <dialog ref={modal} className="m-auto w-[min(94vw,105vh)] rounded-xl bg-surface-raised p-2 text-text-primary backdrop:bg-black/80">
       <div className="flex items-center justify-between px-2 py-2"><span>{summary}</span>
         <button type="button" className="p-2 underline" onClick={()=>modal.current?.close()}>إغلاق</button>
       </div>
       <Scene media={media}/>
+      {control && <div className="text-center mt-2">{control}</div>}
     </dialog>
   </>;
 }

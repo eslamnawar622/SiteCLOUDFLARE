@@ -2869,3 +2869,13 @@ Owner requested a prominent price and separately quoted custom extras. Larger mo
 Typecheck, changed-file lint, production build, 16 catalog/domain/directory tests, 91 media tests passed, optional workerd test skipped. Checked 320, 390 and 1280 px layouts, the 11 CDN images, three SAR offers and a custom side pocket entered then removed. Electric with phone holder and USB remained SAR 2100. No live inquiry sent.
 
 Files: src/app/products/[slug]/page.tsx, src/components/home/ProductsGrid.tsx, src/components/projects/ProjectGalleryLightbox.tsx, src/components/shared/ReclinerOptions.tsx, src/components/shared/ReclinerPreview.tsx, src/lib/recliner.ts, tests/catalog-search.mjs, docs/WORK_LOG.md.
+
+2026-12-21 Dell G15 Linux | Marketing site 70288f60ceaf92fa5215e857b425d58cee874809 deployed successfully on both axisherophone-8572 projects. Live preview and breakdown both displayed 2100 SAR for electric with holder and USB. Custom request was present separately in the unsent WhatsApp inquiry. Massage with three accessories showed 2500 SAR. No CMS, credential or permission changes.
+
+## 2026-12-21 | Dell G15 Linux | Electric footrest motion
+
+Selecting the electric model extends the illustrated carriage, hinged supports and upholstered leg rest on the reviewed beige frame. Inline and enlarged controls share the same position target, support direction changes and respect reduced motion. Switching to another model retracts it. No upload, CMS, price or permissions change.
+
+Verified local desktop and mobile extension, interrupted closing, full closure in the enlarged dialog, manual return and price. Local catalog audit returned 11 accessible album images and all three offers. Typecheck, changed-file lint, production build, 16 catalog/domain/directory tests and 91 media tests passed. Optional workerd integration skipped.
+
+Files: src/components/shared/ReclinerPreview.tsx, src/components/shared/PoweredFootrest.tsx, docs/WORK_LOG.md.
