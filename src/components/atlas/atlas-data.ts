@@ -111,6 +111,6 @@ export function mapOffices(data: MapData, geography: AtlasGeography): AtlasOffic
     if (!place || !(office.name || office.city)) return [];
     if (office === main && !office.city && !office.address && !office.phone) return [];
     const city = place.city || office.city?.trim() || office.name;
-    return [{ ...place, city, name: `فرع ${city}`, title: office.name || city, location: match?.coordinates ?? point }];
+    return [{ ...place, city, name: `فرع ${city}`, title: office.name || city, location: point }];
   });
 }

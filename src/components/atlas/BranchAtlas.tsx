@@ -5,6 +5,7 @@ import { getMapData } from "@/lib/firestore/map";
 import { getAllProjects } from "@/lib/firestore/projects";
 import { illustrativeSaudiCounts, mapOffices, mapProjectCounts, type AtlasGeography } from "./atlas-data";
 import { mountAtlas } from "./atlas-engine";
+import { buildWhatsAppLink } from "@/lib/whatsapp";
 import "./atlas.css";
 
 export default function BranchAtlas() {
@@ -58,7 +59,10 @@ export default function BranchAtlas() {
 
   return (
     <section className="axis-atlas" ref={root} aria-labelledby="axis-atlas-heading">
-      <h2 id="axis-atlas-heading">فروع ومشاريع أكسيس</h2>
+      <div className="atlas-heading">
+        <h2 id="axis-atlas-heading">أماكن تواجد أكسيس ومشاريعنا</h2>
+        <a href={buildWhatsAppLink()} target="_blank" rel="noopener noreferrer">تواصل عبر واتساب السعودية</a>
+      </div>
       <div className="atlas-frame">
         <nav className="map-toolbar" aria-label="التنقل على الخريطة">
           <div className="trails">

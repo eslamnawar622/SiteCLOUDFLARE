@@ -156,20 +156,14 @@ function draw(){
  }
  const selected=region&&regionPaths.find(e=>e.region===region);
  if(selected){ctx.strokeStyle=atlas.selected;ctx.lineWidth=4;ctx.stroke(selected.path);}
- const branches=offices;
- drawLabels(project,ratio,branches);
- drawPins(project,ratio,branches);
+ const occupied=drawPins(project,ratio,offices);
+ drawLabels(project,ratio,occupied);
 }
-function drawLabels(project,ratio,branchData){
+function drawLabels(project,ratio,occupied){
  const active=new Set();
  const padding=5*ratio;
  const fontSize=ratio*(canvas.getBoundingClientRect().width<=730?11:12);
  ctx.font='600 '+fontSize+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
- const occupied=branchData.map(entry=>{
-  const [x,y]=project(entry.location);
-  const half=Math.max(22*ratio,ctx.measureText(entry.city).width/2+10*ratio);
-  return {left:x-half,right:x+half,top:y-68*ratio,bottom:y+9*ratio};
- });
  occupied.push({left:0,right:62*ratio,top:0,bottom:40*ratio});
  const priority=row=>row.region===region&&row.region ? 0 : !code&&row.id==="SAU" ? 0 : !row.region ? 1 : 2;
  const rows=[...paths,...regionPaths].sort((a,b)=>priority(a)-priority(b)||b.count-a.count);
@@ -228,30 +222,35 @@ function drawPins(project,ratio,branchData){
   return x>=0&&x<=canvas.width&&y>=0&&y<=canvas.height;
  });
  purge(pins,new Set(visible));
- const clusters=new Map();
+ // Separate tap targets in screen space. Leader lines retain the real coordinates.
+ const occupied=[];
+ ctx.font='600 '+11*ratio+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';
+ const offsets=[[0,-24],[-48,-24],[48,-24],[0,38],[-48,38],[48,38],[0,-85],[-96,-24],[96,-24]];
  for(const entry of visible){
-  const key=entry.code+"|"+entry.city;
-  if(!clusters.has(key))clusters.set(key,[]);
-  clusters.get(key).push(entry);
- }
- for(const entries of clusters.values()){
-  const [cx,cy]=project(entries[0].location),y=cy-24*ratio;
-  for(const [i,entry] of entries.entries()){
-   const x=cx+(i-(entries.length-1)/2)*42*ratio;
+   const [cx,cy]=project(entry.location);
+   const half=Math.max(23*ratio,ctx.measureText(entry.city).width/2+5*ratio);
+   const candidates=offsets.map(([dx,dy])=>{
+    const x=Math.max(half,Math.min(canvas.width-half,cx+dx*ratio));
+    const y=Math.max(42*ratio,Math.min(canvas.height-23*ratio,cy+dy*ratio));
+    return {x,y,left:x-half,right:x+half,top:y-39*ratio,bottom:y+22*ratio};
+   });
+   const spot=candidates.find(a=>occupied.every(b=>a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom))??candidates[0];
+   occupied.push(spot);
+   const {x,y}=spot;
    let button=pins.get(entry);
    if(!button){
     button=document.createElement("button");button.type="button";button.className="office-pin";button.setAttribute("aria-label",entry.name);
     button.title=entry.title||entry.name;
     const img=document.createElement("img");img.src=logo.dataset.src;img.alt="";button.append(img);
-    if(i===0){const span=document.createElement("span");span.textContent=entry.city;button.append(span);}
+    {const span=document.createElement("span");span.textContent=entry.city;button.append(span);}
     button.addEventListener("click",()=>openCountry(entry.code,entry.region,entry.city));
     get("pins").append(button);pins.set(entry,button);
    }
    position(button,x,y);
-   ctx.beginPath();ctx.moveTo(x,y+11*ratio);ctx.lineTo(cx,cy);ctx.strokeStyle=atlas.leader;ctx.lineWidth=1.4*ratio;ctx.stroke();
-  }
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(cx,cy);ctx.strokeStyle=atlas.leader;ctx.lineWidth=1.4*ratio;ctx.stroke();
   ctx.beginPath();ctx.arc(cx,cy,3.5*ratio,0,Math.PI*2);ctx.fillStyle=atlas.leader;ctx.fill();
  }
+ return occupied;
 }
 function queueDraw(){
  if(!redraw)redraw=requestAnimationFrame(()=>{redraw=0;draw();});
