@@ -1,3 +1,4 @@
+import { CatalogListSchema } from "@/components/shared/CatalogSchema";
 import type { Metadata } from "next";
 import { getProductsPage } from "@/lib/firestore/products";
 import PaginatedCatalog from "@/components/home/PaginatedCatalog";
@@ -25,6 +26,7 @@ export default async function AllProductsPage() {
           </p>
         </div>
 
+        <CatalogListSchema kind="products" items={page.items} />
         <PaginatedCatalog key="products" kind="products" initialPage={page} />
       </div>
     </main>

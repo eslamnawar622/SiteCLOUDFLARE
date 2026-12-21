@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jsonLd, siteUrl } from "@/lib/site-seo";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -30,6 +31,22 @@ const services = [
 export default function ServicesPage() {
   return (
     <main className="min-h-screen bg-surface px-6 py-14 md:px-12 md:py-20">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "خدمات التصميم الداخلي والمعماري",
+        itemListElement: services.map((service, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          item: {
+            "@type": "Service",
+            name: service.title,
+            description: service.description,
+            provider: { "@id": siteUrl + "/#organization", "@type": "Organization", name: "Axis Design Studio" },
+            areaServed: ["مصر", "السعودية"],
+          },
+        })),
+      }) }} />
       <div className="mx-auto max-w-6xl">
         <header className="max-w-3xl">
           <h1 className="text-3xl font-bold text-text-primary md:text-5xl">

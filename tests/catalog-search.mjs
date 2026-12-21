@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+
+function load(file, modules = {}) {
+  const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, {compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
+  }});
+  const result = {};
+  new Function('require','exports',outputText)(name => modules[name], result);
+  return result;
+}
+
+const seo = load('lib/site-seo.ts');
+const { galleryDescriptions } = load('lib/gallery-descriptions.ts');
+const { default: render } = load('components/shared/CatalogSchema.tsx', {
+  '@/lib/site-seo': seo, 'react/jsx-runtime': { jsx: (_, props) => props.dangerouslySetInnerHTML.__html },
+});
+const base = { slug: 'a b', mainImage: '/photo.jpg', gallery: ['/photo.jpg','https://example.org/p?token=private','data:image/png,foo'] };
+
+test('image URLs are absolute, unique and omit private query parameters', () => {
+  assert.deepEqual(seo.catalogImages(base), [seo.siteUrl + '/photo.jpg']);
+});
+
+test('product price, breadcrumb and embedded text match catalog data safely', () => {
+  const name = 'كرسي </script>';
+  const raw = render({item: {...base, price: 2500, name}});
+  assert.ok(!raw.includes('<'));
+  const [product, crumbs] = JSON.parse(raw)['@graph'];
+  assert.equal(product.name, name);
+  assert.equal(product.offers.priceCurrency, 'SAR');
+  assert.equal(product.offers.price, 2500);
+  assert.equal(crumbs.itemListElement.at(-1).item, seo.siteUrl + '/products/a%20b');
+});
+
+test('projects have a location and no offer', () => {
+  const [project] = JSON.parse(render({item: {...base,title:'فيلا', location:'الرياض'}}))['@graph'];
+  assert.equal(project.contentLocation.name,'الرياض');
+  assert.equal(project.offers,undefined);
+});
+
+test('reviewed descriptions follow assets when reordered and never transfer to replacements', () => {
+  const known = 'https://pub-124da0c9ee7845b49bf1ebf0011f3830.r2.dev/null/1783843017877-1.jpg';
+  const [first,second] = galleryDescriptions(['new.jpg',known], 'عنوان');
+  assert.equal(first,'عنوان');
+  assert.match(second,/مجلس/);
+  assert.equal(galleryDescriptions([known],'عنوان')[0],second);
+});

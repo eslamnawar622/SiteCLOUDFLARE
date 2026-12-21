@@ -1,3 +1,5 @@
+import CatalogSchema from "@/components/shared/CatalogSchema";
+import { galleryDescriptions } from "@/lib/gallery-descriptions";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -18,13 +20,13 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   const product = await getProduct(slug);
   if (!product) return { robots: { index: false } };
 
-  const name = product.name.trim();
+  const name = product.name.trim().replace("كنبه موردرن", "كنبة مودرن");
   const context = product.category?.trim();
   const title = context && !name.includes(context) ? `${name} – ${context}` : name;
   const summary = product.shortDescription?.trim() || product.description?.trim();
   return {
     title,
-    description: summary && summary !== name ? summary : `${title}. تصفّح صور المنتج من أكسيس ديزاين ستوديو وتواصل معنا للاستفسار والطلب.`,
+    description: summary && summary.length > 20 && summary !== name ? summary : `${title}. تصفّح صور المنتج من أكسيس ديزاين ستوديو وتواصل معنا للاستفسار والطلب.`,
     alternates: { canonical: catalogDetailPath("products", product.slug) },
   };
 }
@@ -51,6 +53,7 @@ export default async function ProductDetailPage({
 
   return (
     <div className="bg-surface min-h-screen">
+      <CatalogSchema item={product} />
       <div className="max-w-6xl mx-auto px-6 md:px-12 py-12">
         <Link
           href="/products"
@@ -64,6 +67,10 @@ export default async function ProductDetailPage({
           gallery={product.gallery || []}
           galleryMedia={product.galleryMedia}
           title={product.name}
+          descriptions={galleryDescriptions(
+            [product.mainImage, ...(product.gallery || []).filter(src => src !== product.mainImage)],
+            product.name
+          )}
           badgeText={product.category}
           magnifierSize={settings?.magnifierSize}
           magnifierZoom={settings?.magnifierZoom}

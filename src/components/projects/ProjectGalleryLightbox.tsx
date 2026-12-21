@@ -11,6 +11,7 @@ interface ProjectGalleryLightboxProps {
   gallery: string[];
   galleryMedia?: MediaResult[];
   title: string;
+  descriptions?: string[];
   badgeText?: string | null;
   magnifierSize?: number;
   magnifierZoom?: number;
@@ -21,6 +22,7 @@ export default function ProjectGalleryLightbox({
   gallery,
   galleryMedia,
   title,
+  descriptions,
   badgeText,
   magnifierSize = 170,
   magnifierZoom = 2,
@@ -74,7 +76,7 @@ export default function ProjectGalleryLightbox({
         <ImageMagnifier
           src={mainImage}
           media={galleryMedia?.find(media => media.url === mainImage)}
-          alt={title}
+          alt={descriptions?.[0] || title}
           className="w-full aspect-[16/9] rounded-2xl"
           sizes="100vw"
           priority
@@ -101,7 +103,7 @@ export default function ProjectGalleryLightbox({
                 key={index}
                 src={url}
                 media={galleryMedia?.find(media => media.url === url)}
-                alt={`${title} - صورة ${index + 2}`}
+                alt={descriptions?.[index + 1] || `${title} - صورة ${index + 2}`}
                 className="aspect-[4/3] rounded-xl border border-border hover:opacity-90 transition-opacity"
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 zoom={magnifierZoom}
@@ -153,7 +155,7 @@ export default function ProjectGalleryLightbox({
             <Image
               src={images[currentIndex]}
               media={galleryMedia?.find(media => media.url === images[currentIndex])}
-              alt={`${title} - صورة ${currentIndex + 1}`}
+              alt={descriptions?.[currentIndex] || `${title} - صورة ${currentIndex + 1}`}
               fill
               className="object-contain"
               sizes="90vw"

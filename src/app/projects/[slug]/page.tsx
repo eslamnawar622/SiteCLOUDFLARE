@@ -1,3 +1,5 @@
+import CatalogSchema from "@/components/shared/CatalogSchema";
+import { galleryDescriptions } from "@/lib/gallery-descriptions";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { catalogDetailPath } from "@/lib/site-seo";
@@ -17,12 +19,12 @@ export async function generateMetadata({ params }: DetailPageProps): Promise<Met
   if (!project) return { robots: { index: false } };
 
   const name = project.title.trim();
-  const context = project.location?.trim();
+  const context = project.location?.trim().replace("السعوديه", "السعودية").replace("مكه المكرمه", "مكة المكرمة");
   const title = context && !name.includes(context) ? `${name} – ${context}` : name;
   const summary = project.shortDescription?.trim() || project.description?.trim();
   return {
     title,
-    description: summary && summary !== name ? summary : `${title}. شاهد صور المشروع وتفاصيل التصميم من أكسيس ديزاين ستوديو واحجز استشارة.`,
+    description: summary && summary.length > 20 && summary !== name ? summary : `${title}. شاهد صور المشروع وتفاصيل التصميم من أكسيس ديزاين ستوديو واحجز استشارة.`,
     alternates: { canonical: catalogDetailPath("projects", project.slug) },
   };
 }
@@ -42,6 +44,7 @@ export default async function ProjectDetailPage({
 
   return (
     <div className="bg-surface min-h-screen">
+      <CatalogSchema item={project} />
       <div className="max-w-6xl mx-auto px-6 md:px-12 py-12">
         <Link
           href="/projects"
@@ -55,6 +58,10 @@ export default async function ProjectDetailPage({
           gallery={project.gallery || []}
           galleryMedia={project.galleryMedia}
           title={project.title}
+          descriptions={galleryDescriptions(
+            [project.mainImage, ...(project.gallery || []).filter(src => src !== project.mainImage)],
+            project.title
+          )}
           badgeText={project.badgeText}
           magnifierSize={settings?.magnifierSize}
           magnifierZoom={settings?.magnifierZoom}

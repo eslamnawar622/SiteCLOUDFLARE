@@ -34,6 +34,12 @@ const pageSchema = {
       description,
       isPartOf: { "@id": `${siteUrl}/#website` },
       breadcrumb: { "@id": breadcrumbId },
+      mainEntity: {
+        "@type": "Service",
+        name: pageName,
+        areaServed: { "@type": "Country", name: "السعودية" },
+        provider: { "@type": "Organization", "@id": siteUrl + "/#organization", name: "Axis Design Studio" },
+      },
     },
     {
       "@type": "BreadcrumbList",
