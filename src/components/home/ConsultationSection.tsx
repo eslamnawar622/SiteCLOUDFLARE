@@ -9,11 +9,15 @@ import { ConsultationSettings } from "@/types/consultationSettings";
 import { optimizedMediaUrl } from "@/lib/optimized-media";
 import BeforeAfterSlider from "@/components/shared/BeforeAfterSlider";
 
+const OTHER_SERVICE = "أخرى";
+
 export default function ConsultationSection() {
   const [serviceTypes, setServiceTypes] = useState<ServiceType[]>([]);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [serviceType, setServiceType] = useState("");
+  const [otherService, setOtherService] = useState("");
+  const isOther = serviceType === OTHER_SERVICE;
   const [preferredDay, setPreferredDay] = useState("");
   const [preferredTime, setPreferredTime] = useState("");
 
@@ -33,15 +37,16 @@ export default function ConsultationSection() {
 
   useEffect(() => {
     getServiceTypes().then((types) => {
-      setServiceTypes(types);
-      if (types.length > 0) setServiceType(types[0].name);
+      const listed = types.filter((type) => !/^[أا]خرى$/.test(type.name.trim()));
+      setServiceTypes(listed);
+      setServiceType(listed[0]?.name ?? OTHER_SERVICE);
     });
     getConsultationSettings().then(setSettings);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone) return;
+    if (!name || !phone || (isOther && !otherService.trim())) return;
 
     setLoading(true);
     setSuccess(false);
@@ -53,7 +58,7 @@ export default function ConsultationSection() {
         body: JSON.stringify({
           name,
           phone,
-          serviceType,
+          serviceType: isOther ? `${OTHER_SERVICE} - ${otherService.trim()}` : serviceType,
           details,
           preferredDay,
           preferredTime,
@@ -67,7 +72,8 @@ export default function ConsultationSection() {
       setSuccess(true);
       setName("");
       setPhone("");
-      setServiceType(serviceTypes[0]?.name || "");
+      setServiceType(serviceTypes[0]?.name ?? OTHER_SERVICE);
+      setOtherService("");
       setDetails("");
       setPreferredDay("");
       setPreferredTime("");
@@ -126,10 +132,11 @@ export default function ConsultationSection() {
           )}
 
           <form onSubmit={handleSubmit} className="text-right space-y-4">
-            {serviceTypes.length > 0 && (
+            {(serviceTypes.length > 0 || isOther) && (
               <div>
-                <label className="block text-text-secondary text-sm mb-1">نوع الخدمة</label>
+                <label htmlFor="consultation-service" className="block text-text-secondary text-sm mb-1">نوع الخدمة</label>
                 <select
+                  id="consultation-service"
                   value={serviceType}
                   onChange={(e) => setServiceType(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl bg-surface text-text-primary border border-border focus:outline-none focus:border-primary appearance-none"
@@ -145,7 +152,25 @@ export default function ConsultationSection() {
                       {type.name}
                     </option>
                   ))}
+                  <option value={OTHER_SERVICE}>{OTHER_SERVICE}</option>
                 </select>
+                {isOther && (
+                  <div className="mt-4">
+                    <label htmlFor="other-service" className="block text-text-secondary text-sm mb-1">
+                      ما الخدمة التي تحتاجها؟
+                    </label>
+                    <textarea
+                      id="other-service"
+                      rows={3}
+                      required
+                      maxLength={500}
+                      value={otherService}
+                      onChange={(e) => setOtherService(e.target.value.trimStart())}
+                      placeholder="اكتب وصفًا للخدمة المطلوبة هنا"
+                      className="block w-full resize-y px-4 py-3 rounded-xl bg-surface text-text-primary border border-border focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
               </div>
             )}
 

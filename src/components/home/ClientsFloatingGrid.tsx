@@ -20,7 +20,7 @@ function ClientCard({ client }: { client: Client }) {
           src={client.logoUrl}
           alt={client.name}
           fill
-          className="object-contain p-2 sm:p-3 transition-transform duration-300"
+          className="cursor-default object-contain p-2 sm:p-3 transition-transform duration-300"
           sizes="160px"
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = "none";
