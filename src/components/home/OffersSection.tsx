@@ -511,7 +511,7 @@ export default function OffersSection() {
                     <h4 className="font-semibold text-text-primary mb-1">
                       {offer.title}
                     </h4>
-                    <p className="text-sm text-text-secondary mb-3">
+                    <p className="text-sm text-text-secondary mb-3 whitespace-pre-line leading-relaxed">
                       {offer.description}
                     </p>
                     {offer.showDate !== false && (
