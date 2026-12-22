@@ -293,7 +293,9 @@ plot.addEventListener("pointerdown",event=>{
 },{signal:events.signal});
 plot.addEventListener("pointermove",event=>{
  if(!pointers.has(event.pointerId))return;
+ // Leave one-finger scrolling to the browser, including after a pinch.
  pointers.set(event.pointerId,mapPoint(event));
+ if(event.pointerType==="touch" && pointers.size===1)return;
  const next=gestureState();
  if(!ignoreClick){
   const threshold=6*canvas.width/canvas.getBoundingClientRect().width;
@@ -308,9 +310,11 @@ plot.addEventListener("pointermove",event=>{
 },{signal:events.signal});
 for(const name of ["pointerup","pointercancel","lostpointercapture"]){
  plot.addEventListener(name,event=>{
+  // A child may lose its implicit capture when the plot takes over a pinch.
+  if(name==="lostpointercapture" && event.target!==plot)return;
   if(!pointers.delete(event.pointerId))return;
   gesture=pointers.size?gestureState():null;
-  if(!pointers.size)delete canvas.dataset.dragging;
+  if(!pointers.size || (event.pointerType==="touch" && pointers.size<2))delete canvas.dataset.dragging;
  },{signal:events.signal});
 }
 plot.addEventListener("pointerleave",event=>{
